@@ -39,7 +39,7 @@ theoretical analysis remains consistent across different dynamical regimes.
 * `alignment_condition_of_signal_noise`: Bridge theorem for stochastic models.
 * `deterministic_implies_stochastic_alignment`: Deterministic alignment implies
   the stochastic variant under a degenerate distribution.
-* `alignment_of_sam_signal_conditions`: Derives the convergence alignment from
+* `alignment_of_sam_signal_conditions`: Derives pointwise alignment from
   signal-noise conditions on the SAM-perturbed gradient.
 -/
 
@@ -183,10 +183,11 @@ theorem deterministic_implies_stochastic_alignment (Ω : Type*) [MeasureSpace Ω
       apply mul_le_mul_of_nonneg_left h_L_sq
       nlinarith [sq_nonneg (η t)]
 
-/-- **Alignment from SAM signal conditions**: the `AlignmentCondition` hypothesis used
-by `zsharp_convergence` can be derived via the alignment bridge from pointwise
-signal-noise conditions on the SAM-perturbed gradient. This wires the bridge into the
-convergence theorem's hypothesis. -/
+/-- **Alignment from SAM signal conditions**: the `AlignmentCondition` at a point `w`
+can be derived via the alignment bridge from signal-noise conditions on the SAM-perturbed
+gradient there. This is a pointwise statement: for `ρ > 0` the analogous condition along the
+ZSharp update cannot hold at every point (`not_forall_alignment_of_pos_radius`), so
+`zsharp_convergence` does not assume it. -/
 theorem alignment_of_sam_signal_conditions (Ω : Type*) [MeasureSpace Ω] (ω : Ω)
     (L : W ι → ℝ) (w w_star : W ι) (ρ z μ L_smooth : ℝ)
     (h_align : μ * ‖w - w_star‖ ^ 2 ≤

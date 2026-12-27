@@ -5,6 +5,7 @@ Authors: Bangyen Pham
 -/
 import LeanSharp.Core.Filters
 import LeanSharp.Core.Objective
+import LeanSharp.Stochastic.Mechanics.DescentSteps.Core
 import LeanSharp.Theory.Dynamics.Convergence
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Data.Real.Basic
