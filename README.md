@@ -17,10 +17,11 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 ## Results
 
-- **Robust Convergence**: $O(1/T)$ and $O(1/\sqrt{T})$ stochastic rates for strongly-convex and non-convex objectives under $\alpha$-stable noise; bounded-outlier stability under strict-majority contamination; and geometric convergence of the SAM-ZSharp update ([`zsharp_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/Convergence.lean)) under smoothness, strong convexity, and alignment.
+- **Convergence to an $O(\rho)$ Neighbourhood**: For a smooth, strongly convex loss and $\eta_t L^2 \le \mu/4$, the SAM-ZSharp iterates satisfy $\|w_T - w^*\|^2 \le \prod_t (1 - \eta_t\mu)\,\|w_0 - w^*\|^2 + (2L^2/\mu^2 + 1/2)\rho^2$ ([`zsharp_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/Convergence.lean)). No alignment assumption is needed, and the tests instantiate it on two concrete losses. For $\rho > 0$ the pointwise alignment condition that would give exact convergence is unsatisfiable ([`not_forall_alignment_of_pos_radius`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/AlignmentObstruction.lean)).
+- **Conditional Stochastic Rates**: $O(1/T)$ from an assumed per-step contraction, and $O(1/\sqrt{T})$ for non-convex objectives from an assumed descent envelope. Both concern `stochasticZSharpStep`, which is not the paper's update (see [Scope & Limitations](#scope--limitations)).
 - **Unified Alignment Framework**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) bridge linking deterministic gradient geometry to stochastic Z-score filtering.
-- **Generalization Theory**: The **ZSharp PAC-Bayes sharpness bound** ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)) — a pointwise sharpness bound tighter than standard SAM via the filter's $L_2$ contraction, integrating to a distributional expected-risk form.
-- **Heavy-Tail Robustness**: Almost-sure convergence of the objective under heavy-tailed Cauchy and $\alpha$-stable noise via non-Gaussian probability oracles ([`zsharp_heavy_tail_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Convergence/HeavyTail.lean)).
+- **Sharpness Bound Comparison**: If the population risk satisfies the filtered sharpness bound ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)), it satisfies the standard SAM one, by the filter's $L_2$ contraction; the filtered bound also integrates to an expected-risk form. The bound itself is a hypothesis, not a proved generalization guarantee.
+- **Supermartingale Convergence**: Almost-sure convergence of the objective when it is assumed to be an $L^1$-bounded supermartingale ([`zsharp_heavy_tail_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Convergence/HeavyTail.lean)). The statement also carries Cauchy or $\alpha$-stable tail hypotheses, but the proof does not use them.
 - **Percentile Filter Sparsity**: The paper's own thresholding rule, formalized by rank counting, retains at most $n - \lceil Q_p n\rceil$ of each layer's $n$ coordinates ([`percentile_mask_sparsity`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Core/PercentileFilters.lean)) — the fixed-fraction guarantee a $z\sigma$ threshold cannot give.
 - **Concentration & Infinite-Width Stability**: Discrete vector concentration (Chebyshev) on Z-score mask coverage, plus infinite-width filtered-norm/mean/std domination under convergent gradient norms — the CLT-substitute program ([`Concentration`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Concentration.lean), [`InfiniteLimit`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/InfiniteLimit.lean)).
 - **Filter Statistical Guarantees**: Zero filter bias on symmetric heavy-tailed noise (Cauchy, $\alpha$-stable): $E[\mathrm{filteredGradient}\ \eta] = E[\mathrm{zFilteredEmpiricalMean}\ \eta] = 0$ for the sample estimator the algorithm uses ([`FilterBias`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/FilterBias.lean)).
@@ -31,18 +32,22 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
-| **Finite Discrete Probability Measure** | Low | The shared blocker behind the remaining non-vacuity work: mathlib does not provide a uniform probability measure on a finite type out of the box. Building it unblocks two dependents at once — a genuinely random two-point noise on the quadratic bowl, discharging `IsStochasticGradient`/`HasBoundedVariance` beyond the deterministic `PUnit` case; and a genuinely polynomial-tailed discrete distribution satisfying the α-stable/Cauchy oracles, whose current witnesses use bounded (constant) noise. |
-| **Concrete Geometric Alignment** | Low | Every `zsharp_convergence` test takes `AlignmentCondition` as an assumption; nothing proves it holds for a concrete gradient. Establishing it for `toyLoss`/`advancedLoss` (even unfiltered) requires WithLp-smul, inner-product, and filter computations that proved fiddly in an initial attempt. |
-| **Full-Stack Concrete Stochastic Instantiation** | Low | No concrete noise satisfies the *complete* hypothesis stack (stochastic gradient + variance + alignment) of a descent or rate theorem. Instantiate one that does and fire it through `z_score_descent` or a rate result, making the headline results non-vacuous end-to-end. Blocked on both rows above: it needs the discrete measure for the noise, and concrete alignment for the hard hypothesis. |
+| **Paper-Faithful Stochastic Step** | High | `stochasticZSharpStep` filters the descent gradient with the $z\sigma$ inlier mask. The paper filters only the ascent step, by percentile, and descends along the raw gradient. Define that step and restate the stochastic results over it. |
+| **Derive the Descent Envelope** | High | Prove `SAMDescentEnvelope` from unbiasedness and bounded variance instead of assuming it. Mathlib's pull-out lemmas (`condExp_mul_of_stronglyMeasurable_left`, `condExp_bilin_of_stronglyMeasurable_left`) provide the conditional-expectation step. This is the route to the paper's Theorem 4. |
+| **Use the Heavy-Tail Oracle** | Medium | `zsharp_heavy_tail_convergence` assumes the supermartingale property and ignores its tail bound. Either derive the former from the latter or drop the oracle from the statement. |
+| **Concrete Stochastic Instantiation** | Medium | No concrete random noise satisfies the full hypothesis stack of a stochastic descent or rate theorem. Mathlib's `ProbabilityTheory.uniformOn` gives the finite uniform measure needed for a two-point noise on the quadratic bowl. |
+| **Unbounded Heavy-Tailed Witness** | Low | The $\alpha$-stable and Cauchy oracles are only instantiated with constant noise. Mathlib's `paretoMeasure` is a candidate for a genuinely polynomial-tailed one. |
 
 ## Scope & Limitations
 
-**Fidelity to the paper.** The update rule now matches the algorithm of arXiv:2505.02369:
+**Fidelity to the paper.** The deterministic update rule `zsharpStep` matches the algorithm of arXiv:2505.02369:
 `zsharpPerturbation` computes the ascent step from the filtered gradient with the paper's fallback to the
 unfiltered direction; the descent uses the *raw* gradient at the perturbed point, since the paper filters
 step (i) only — "ZSharp keeps steps (ii) and (iii) identical to SAM"; `percentileTailMask` keeps the
 largest absolute Z-scores; statistics are per layer, via a partition `π : ι → Λ` whose fibers are the
-layers; and the threshold is the percentile $Q_p$, not a multiple of $\sigma$.
+layers; and the threshold is the percentile $Q_p$, not a multiple of $\sigma$. The stochastic development does
+not match yet: `stochasticZSharpStep` filters the descent gradient with the inlier `zScoreMask`, so the
+stochastic rates are about a different algorithm.
 
 Two conventions are fixed here that the paper leaves open, and both are worth stating plainly. The paper
 does not say which percentile convention it uses, so this formalization takes **nearest-rank** with the
@@ -51,9 +56,9 @@ retains nothing. And the paper's numerical-stability term $\delta = 10^{-8}$ is 
 floating-point division that cannot underflow over $\mathbb{R}$.
 
 What this does *not* mean is that the paper's theorems are verified. The convergence results here remain
-the ones described below — `zsharp_convergence` is geometric convergence under strong convexity and an
-*assumed* `AlignmentCondition`, and the $O(1/\sqrt{T})$ rate is conditional on `SAMDescentEnvelope`.
-Neither is the paper's Theorem 4. What now matches is the *algorithm the theorems are stated about*.
+the ones described below — `zsharp_convergence` is geometric convergence to an $O(\rho)$ neighbourhood
+under strong convexity, and the $O(1/\sqrt{T})$ rate is conditional on `SAMDescentEnvelope`. Neither is the
+paper's Theorem 4.
 
 The earlier `z * σ` filters (`zScoreMask`, `zScoreTailMask`, `layerZScoreTailMask`) are retained as library
 API: the Chebyshev coverage and sparsity results are stated over them, and the robustness development —
@@ -70,7 +75,7 @@ mask untouched, so the strict finite-sample breakdown point is zero, as for the 
 
 **Scope.** This project verifies the Z-Score filtered SAM algorithm itself — its convergence, stability,
 robustness, and the statistical properties of the filter. Within generalization, it develops pointwise and
-distributional PAC-Bayes **sharpness** bounds (`ZSharpPacBayesBound`), but deliberately does not develop the
+distributional consequences of an assumed **sharpness** bound (`ZSharpPacBayesBound`), but deliberately does not develop the
 full KL-divergence PAC-Bayes risk form (with prior/posterior complexity term) or convergence results that
 require idealized assumptions unmet by deep networks; that material is out of scope.
 
@@ -79,14 +84,14 @@ conditional on the `SAMDescentEnvelope` premise. Two supporting results are form
 `zsharp_envelope_of_pointwise_descent` (the conditional-expectation/measurability bridge) and
 `sam_stochastic_descent_step_effective` (the one-step bound in quarter-gradient effective-variance form) —
 but deriving the envelope itself for the filtered sequence requires re-deriving the one-step descent under
-conditional expectation, whose central step — conditional expectation commuting with multiplication by a
-filtration-measurable scalar — is not available in Mathlib and would itself require building density-change
-(`withDensity`) infrastructure. That machinery is not developed here, so the rate is stated conditionally.
+conditional expectation. Mathlib's pull-out lemmas supply the central step, conditional expectation commuting
+with multiplication by a filtration-measurable factor, but the derivation has not been carried out here, so
+the rate is stated conditionally.
 
 **Heavy-tail oracles.** The `AlphaStableProbabilityOracle`/`CauchyProbabilityOracle` predicates are
 polynomial-tail *upper bounds* (`ℙ[‖ξ‖ ≥ r] ≤ C/r^α`), and any bounded noise satisfies them. The heavy-tail
-convergence theorem therefore applies to bounded noise as well; the "heavy-tailed" framing is stronger than
-what the oracle predicates enforce.
+convergence theorem does not use them at all: it assumes that the objective is an $L^1$-bounded
+supermartingale, which already implies almost-sure convergence.
 
 **CLT.** The discrete Z-score mask is a discontinuous function, so a classical Central Limit Theorem for the
 filtered gradient is not formally derivable here. Instead, the project provides non-asymptotic concentration

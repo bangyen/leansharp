@@ -13,6 +13,10 @@ This module formalizes almost-sure convergence for the Z-score filtered SAM
 under heavy-tailed noise regimes (e.g., Cauchy noise). It utilizes probability-oracle
 contracts to replace traditional finite-variance requirements.
 
+The proofs do not use the tail bound. The hypotheses already include that the objective is
+an $L^1$-bounded supermartingale, and convergence follows from that alone; deriving the
+supermartingale property from the oracle is open.
+
 ## Main theorems
 
 * `zsharp_heavy_tail_convergence`: Proves almost-sure convergence of the
@@ -33,8 +37,8 @@ If the stochastic update process satisfies the oracle-based descent hypotheses
 (which includes a polynomial-tail bound on the noise), then the objective
 converges almost surely to a limit.
 
-This theorem bridges the `NonGaussianProbabilityOracle` to the
-supermartingale convergence machinery. -/
+The supermartingale property is a hypothesis here, not a consequence of the
+`NonGaussianProbabilityOracle`, whose tail bound the proof does not use. -/
 theorem zsharp_heavy_tail_convergence
     (f : W ι → ℝ)
     (w : ℕ → Ω → W ι) (η : ℕ → ℝ)
@@ -69,8 +73,8 @@ theorem zsharp_heavy_tail_convergence
 
 /-- **Heavy-Tailed Convergence under α-stable noise**: if the update increments
 satisfy an α-stable probability oracle (α ≥ 1), they are a valid non-Gaussian
-oracle, so the same almost-sure convergence holds. This makes the α-stable claim
-end-to-end. -/
+oracle, so the same almost-sure convergence holds. The supermartingale property
+is still assumed. -/
 theorem zsharp_heavy_tail_convergence_of_alpha_stable
     (f : W ι → ℝ) (w : ℕ → Ω → W ι) (η : ℕ → ℝ)
     (ℱ : ℕ → MeasurableSpace Ω)

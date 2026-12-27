@@ -34,6 +34,7 @@ The `AlignmentCondition` links the deterministic geometry of the loss landscape 
 - **`AlignmentCondition`**: Defines when a descent direction is "well-aligned" with the global minimum.
 - **`StochasticAlignmentCondition`**: Generalizes alignment for stochastic processes, ensuring that the *expected* progress remains positive after filtering and noise.
 - **`alignment_filtered_gradient`**: A core theorem proving that Z-score filtering preserves alignment under specific signal-noise conditions.
+- **`not_forall_alignment_of_pos_radius`**: For $\rho > 0$, `AlignmentCondition` cannot hold along the ZSharp update at every point of a smooth strongly convex loss. `zsharp_convergence` therefore does not assume it and proves convergence to an $O(\rho)$ neighbourhood instead.
 
 ## Stability Certificates
 
