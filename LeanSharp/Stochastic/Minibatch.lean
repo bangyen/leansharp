@@ -8,7 +8,9 @@ import LeanSharp.Stochastic.Minibatch.AlmostSure
 import LeanSharp.Stochastic.Minibatch.Contraction
 import LeanSharp.Stochastic.Minibatch.Descent
 import LeanSharp.Stochastic.Minibatch.Diminishing
+import LeanSharp.Stochastic.Minibatch.FloorNecessity
 import LeanSharp.Stochastic.Minibatch.Integrability
+import LeanSharp.Stochastic.Minibatch.OpposedSamples
 import LeanSharp.Stochastic.Minibatch.Rate
 import LeanSharp.Stochastic.Minibatch.Step
 import LeanSharp.Stochastic.Minibatch.StronglyConvex

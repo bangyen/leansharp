@@ -41,6 +41,7 @@ The `AlignmentCondition` links the geometry of the loss landscape to the behavio
 
 - **`zsharpMinibatchStep G w`**: One update from a minibatch gradient field `G : W ι → W ι`, evaluated at `w` for the filtered ascent and at the perturbed point for the raw descent.
 - **`MinibatchOracle`**: The assumptions on the random fields along the iterates: per-sample smoothness, conditional unbiasedness and bounded conditional variance. Integrability of the iterates is derived, not assumed.
+- **`sampledMean`**: The expectation over a fair choice between two samples at every step, defined by recursion. `FloorNecessity` uses it to show that a fixed radius prevents convergence.
 - **`minibatch_step_descent`**: A pathwise bound that is linear in the noise and its square, so the conditional and expected bounds follow by taking expectations.
 - **`minibatchPotential`**: The suboptimality plus all penalties still to come, a supermartingale that yields almost-sure convergence of the loss.
 

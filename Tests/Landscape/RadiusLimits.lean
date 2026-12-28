@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bangyen Pham
 -/
 
+import LeanSharp.Stochastic.Minibatch.FloorNecessity
 import LeanSharp.Theory.Dynamics.FloorNecessity
 import LeanSharp.Theory.Dynamics.SharperFloor
 import LeanSharp.Theory.Dynamics.VanishingRadius
@@ -168,5 +169,12 @@ theorem halfSquare_implicit_penalty :
     rw [h_dev, h_dev]
     change (1 / 3 : ℝ) < 5 / 3
     norm_num
+
+/-- The learning rates `1 / (t + 1)` satisfy the hypotheses of the minibatch result, so even
+from the optimum itself the mean squared distance does not settle at zero. -/
+example : ¬ Filter.Tendsto (fun t => sampledMean ((0 : ℝ) • cycleDirection)
+    (fun t => 1 / ((t : ℝ) + 1)) (1 / 10) t fun w => ‖w‖ ^ 2) Filter.atTop (nhds 0) :=
+  not_tendsto_minibatch_fixed_radius 0 (fun t => by positivity) (by norm_num)
+    Real.tendsto_sum_range_one_div_nat_succ_atTop
 
 end LeanSharp.Tests
