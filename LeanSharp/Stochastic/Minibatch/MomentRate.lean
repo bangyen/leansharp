@@ -12,6 +12,9 @@ This module iterates `minibatch_expected_contraction_rpow` into rates for
 $E\|w_T - w^*\|^p$ with $1 \le p \le 2$. The algorithm is unmodified ZSharp, without
 clipping. The rate $T^{-(p-1)}$ is slower for heavier tails and gives no decay at $p = 1$.
 
+For plain SGD this rate is known: see arXiv:2508.04860, and Theorem 3.2 of arXiv:2606.00520 for
+smooth losses without bounded gradients. New here are the ascent step and the floor in `ρ`.
+
 ## Main theorems
 
 * `moment_strongly_convex_constant`: geometric convergence at a constant learning rate, to a

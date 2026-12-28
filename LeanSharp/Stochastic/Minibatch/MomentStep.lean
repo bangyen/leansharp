@@ -14,6 +14,9 @@ With infinite noise variance the expected squared distance is infinite after one
 $1 \le p \le 2$. The bound is pathwise: a contraction, a floor set by the radius, a term
 linear in the noise and a multiple of its `p`-th power.
 
+The power inequality is known with the better constant $2^{2-p}$ in place of `6` (Rodomanov and
+Nesterov, 2020). The larger constant allows a short proof from Bernoulli's inequality.
+
 ## Main definitions
 
 * `powerDirection`: the vector $\|a\|^{p-2} a$, the gradient of $\|a\|^p / p$.

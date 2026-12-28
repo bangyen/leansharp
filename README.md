@@ -42,7 +42,7 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
-| **Infinite Variance Without Convexity** | Low | On strongly convex losses ZSharp converges in a weaker moment. For general smooth losses the usual argument needs a finite expected loss, which infinite variance can rule out. Normalized or clipped descent avoids this but changes the algorithm. |
+| **Infinite Variance Without Convexity** | Low | On strongly convex losses ZSharp converges in a weaker moment. For general smooth losses, plain SGD is known to satisfy a bound on the $p/2$-th moment of the average squared gradient norm without clipping ([arXiv:2606.00520](https://arxiv.org/abs/2606.00520)). Extending it to ZSharp should add a floor set by $\rho$. |
 
 ## Scope & Limitations
 
