@@ -5,11 +5,9 @@ Authors: Bangyen Pham
 -/
 
 import LeanSharp.Stochastic.Convergence.Bridges
-import LeanSharp.Stochastic.Convergence.HeavyTail
 
 /-!
 # Stochastic Convergence Aggregator
 
-This module exists to gather process assumptions and convergence bridge lemmas
-under one import for end-to-end rate and limit proofs.
+This module exists to gather the martingale convergence bridge lemmas under one import.
 -/

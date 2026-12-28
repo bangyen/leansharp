@@ -17,8 +17,8 @@ from a symmetric law introduces no bias. Because the mask is even (sign-invarian
 it depends only on `|gᵢ − mean g|` and the standard deviation, both unchanged by
 negation), the filtered gradient is an odd function of its input, and the expectation
 of an odd function under a symmetric measure is zero. This holds for any symmetric
-law, in particular the symmetric heavy-tailed (Cauchy, α-stable) noises that motivate
-the Z-Score filter.
+law under which the filtered gradient is integrable. A finite mean is enough; Cauchy
+noise has none, so there integrability must be checked and can fail.
 
 ## Main Theorems
 
@@ -103,7 +103,7 @@ lemma filteredGradient_neg (g : W ι) (z : ℝ) : filteredGradient (-g) z = -fil
   ring
 
 /-- **Filter bias**: the Z-Score filter is unbiased on symmetric noise. For a law `D`
-invariant under negation (e.g., symmetric Cauchy or α-stable), the expected filtered
+invariant under negation with an integrable filtered gradient, the expected filtered
 gradient is zero: the filter removes outliers without injecting bias. -/
 lemma filtered_noise_mean_zero (D : Measure (W ι)) (z : ℝ)
     (h_sym : D.map (fun g => -g) = D)

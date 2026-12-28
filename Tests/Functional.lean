@@ -4,12 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bangyen Pham
 -/
 
-import Tests.Functional.HeavyTail
 import Tests.Functional.RobbinsMonro
 
 /-!
 # Functional Tests
 
-This module aggregates functional tests for stochastic convergence and
-integrability.
+This module aggregates functional tests for stochastic convergence.
 -/

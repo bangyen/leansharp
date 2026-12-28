@@ -24,18 +24,16 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 - **Strongly Convex Minibatch Rate**: With $\eta_t = 2/(\mu(t + \gamma))$ and $\gamma \ge \max(2, 8K^2/\mu^2)$, $E\|w_T - w^*\|^2 \le (\gamma\|w_0 - w^*\|^2 + 8\sigma^2/\mu^2)/(T + \gamma) + (2K^2/\mu^2 + 1/2)\rho^2$, the same perturbation floor as in the deterministic theorem ([`minibatch_strongly_convex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/StronglyConvex.lean)).
 - **Alignment**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) condition on descent directions, and conditions under which Z-score filtering preserves it.
 - **Sharpness Bound Comparison**: If the population risk satisfies the filtered sharpness bound ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)), it satisfies the standard SAM one, by the filter's $L_2$ contraction; the filtered bound also integrates to an expected-risk form. The bound itself is a hypothesis, not a proved generalization guarantee.
-- **Supermartingale Convergence**: Almost-sure convergence of the objective when it is assumed to be an $L^1$-bounded supermartingale ([`zsharp_heavy_tail_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Convergence/HeavyTail.lean)). The statement also carries Cauchy or $\alpha$-stable tail hypotheses, but the proof does not use them.
 - **Percentile Filter Sparsity**: The paper's own thresholding rule, formalized by rank counting, retains at most $n - \lceil Q_p n\rceil$ of each layer's $n$ coordinates ([`percentile_mask_sparsity`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Core/PercentileFilters.lean)) — the fixed-fraction guarantee a $z\sigma$ threshold cannot give.
 - **Concentration & Infinite-Width Stability**: Discrete vector concentration (Chebyshev) on Z-score mask coverage, plus infinite-width filtered-norm/mean/std domination under convergent gradient norms — the CLT-substitute program ([`Concentration`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Concentration.lean), [`InfiniteLimit`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/InfiniteLimit.lean)).
-- **Filter Statistical Guarantees**: Zero filter bias on symmetric heavy-tailed noise (Cauchy, $\alpha$-stable): $E[\mathrm{filteredGradient}\ \eta] = E[\mathrm{zFilteredEmpiricalMean}\ \eta] = 0$ for the sample estimator the algorithm uses ([`FilterBias`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/FilterBias.lean)).
+- **Filter Statistical Guarantees**: Zero filter bias on symmetric noise whenever the filtered gradient is integrable: $E[\mathrm{filteredGradient}\ \eta] = E[\mathrm{zFilteredEmpiricalMean}\ \eta] = 0$ for the sample estimator the algorithm uses ([`FilterBias`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/FilterBias.lean)).
 - **Estimator Breakdown Analysis**: The empirical mean has finite-sample breakdown point $1/n$ ([`mean_breakdown_point_zero`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/BreakdownPoint.lean)) while the geometric median's is at least $1/2$, with the matching adversarial side ([`geometric_median_breakdown_point_ge_half`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/BreakdownPoint.lean), [`median_breakdown`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/MedianComparison/Breakdown.lean)); under a strict-majority fixed subset, one movable outlier drives the mean unbounded while the median stays bounded ([`median_bounded_mean_unbounded_one_outlier_of_majority`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/ComparisonResults.lean)).
 
 ## Immediate Roadmap
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
-| **Resolve the Heavy-Tail Theorem** | Medium | `zsharp_heavy_tail_convergence` assumes the supermartingale property and ignores its tail bound, and `minibatch_almost_sure_convergence` now derives that property under bounded variance. Either prove a result that uses the tail bound, for noise without a second moment, or remove the theorem and its oracles. |
-| **Unbounded Heavy-Tailed Witness** | Low | The $\alpha$-stable and Cauchy oracles are only instantiated with constant noise. Mathlib's `paretoMeasure` is a candidate for a genuinely polynomial-tailed one. |
+| **Convergence Without a Second Moment** | Low | Every stochastic result here assumes bounded variance. Showing convergence under heavy-tailed noise would need a different argument, and the raw descent step may not allow it without clipping. |
 
 ## Scope & Limitations
 
@@ -84,10 +82,10 @@ distributional consequences of an assumed **sharpness** bound (`ZSharpPacBayesBo
 full KL-divergence PAC-Bayes risk form (with prior/posterior complexity term) or convergence results that
 require idealized assumptions unmet by deep networks; that material is out of scope.
 
-**Heavy-tail oracles.** The `AlphaStableProbabilityOracle`/`CauchyProbabilityOracle` predicates are
-polynomial-tail *upper bounds* (`ℙ[‖ξ‖ ≥ r] ≤ C/r^α`), and any bounded noise satisfies them. The heavy-tail
-convergence theorem does not use them at all: it assumes that the objective is an $L^1$-bounded
-supermartingale, which already implies almost-sure convergence.
+**Heavy-tailed noise.** The convergence results assume bounded variance, so they do not cover Cauchy or
+$\alpha$-stable noise with $\alpha < 2$. The filter-bias results need symmetry and an integrable filtered
+gradient. That holds for symmetric noise with a finite mean, such as $\alpha$-stable noise with $\alpha > 1$, but
+can fail for Cauchy noise: in one dimension the filter leaves its input unchanged.
 
 **CLT.** The discrete Z-score mask is a discontinuous function, so a classical Central Limit Theorem for the
 filtered gradient is not formally derivable here. Instead, the project provides non-asymptotic concentration

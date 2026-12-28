@@ -70,9 +70,8 @@ theorem zsharp_objective_as_convergence_of_submartingale
 omit [Fintype ι] in
 /-- **Neg-submartingale objective convergence**: if `-t ↦ f (w t ·)` is a
 submartingale and uniformly L¹-bounded, then `t ↦ f (w t ·)` converges almost
-surely. This is the shared tail of the heavy-tail and Robbins-Monro convergence
-proofs: build the negated submartingale from descent hypotheses, then apply
-Mathlib's a.e. martingale convergence and negate the limit. -/
+surely. This is the form a descent argument needs: a decreasing objective is a
+supermartingale, so its negation is a submartingale. -/
 theorem zsharp_objective_as_convergence_of_neg_submartingale
     (f : W ι → ℝ) (w : ℕ → Ω → W ι)
     (ℱ : Filtration ℕ ‹MeasureSpace Ω›.toMeasurableSpace)
