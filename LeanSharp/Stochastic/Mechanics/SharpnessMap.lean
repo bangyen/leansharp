@@ -12,10 +12,10 @@ import Mathlib.Probability.Moments.Basic
 import Mathlib.Probability.Notation
 
 /-!
-# Stochastic ZSharp Modeling
+# Stochastic Gradient Modeling
 
-This module extends the deterministic ZSharp algorithm to the stochastic setting,
-where gradients are observed with zero-mean noise.
+This module defines unbiased stochastic gradients with bounded variance. The stochastic
+ZSharp update itself is `zsharpMinibatchStep` in `LeanSharp.Stochastic.Minibatch.Step`.
 
 ## Main definitions
 
@@ -23,7 +23,6 @@ where gradients are observed with zero-mean noise.
   estimator of the true gradient.
 * `HasBoundedVariance`: Assumption that the stochastic gradient has variance
   bounded by $\sigma^2$.
-* `stochasticZSharpStep`: The stochastic parameter update rule for ZSharp.
 
 ## Theorems
 
@@ -45,14 +44,6 @@ def IsStochasticGradient (L : W ι → ℝ) (g : Ω → W ι) (w : W ι) : Prop 
 /-- Bounded variance assumption for the stochastic gradient. -/
 def HasBoundedVariance (L : W ι → ℝ) (g : Ω → W ι) (w : W ι) (σsq : ℝ) : Prop :=
   𝔼[fun ω => ‖g ω - gradient L w‖^2] ≤ σsq
-
-/-- The Stochastic ZSharp update rule with a learning rate schedule.
-`w_{t+1} = w_t - η_t * filteredGradient(g_adv, z)`
-where `g_adv` is a stochastic adversarial gradient. -/
-noncomputable def stochasticZSharpStep (w : W ι) (η : ℕ → ℝ) (t : ℕ) (z : ℝ)
-    (g_adv : Ω → W ι) (ω : Ω) : W ι :=
-  let g_f := filteredGradient (g_adv ω) z
-  w - (η t) • g_f
 
 /-- **L2 Bias-Variance Decomposition**: The standard identity
 $𝔼[‖g‖ ^ 2] = 𝔼[‖g - 𝔼[g]‖ ^ 2] + ‖𝔼[g]‖ ^ 2$ for any random vector $g$. -/

@@ -47,10 +47,10 @@ local notation "W2" => W (Fin 2)
 noncomputable abbrev fairCoin : Measure Bool := (PMF.uniformOfFintype Bool).toMeasure
 
 /-- The sample space of infinitely many independent fair coin flips. -/
-noncomputable local instance : MeasureSpace (ℕ → Bool) where
+noncomputable scoped instance : MeasureSpace (ℕ → Bool) where
   volume := Measure.infinitePi fun _ => fairCoin
 
-local instance : IsProbabilityMeasure (volume : Measure (ℕ → Bool)) :=
+scoped instance : IsProbabilityMeasure (volume : Measure (ℕ → Bool)) :=
   inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi fun _ : ℕ => fairCoin))
 
 /-- The sign attached to a coin flip. -/

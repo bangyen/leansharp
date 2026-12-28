@@ -8,7 +8,6 @@ import LeanSharp.Stochastic.Convergence
 import LeanSharp.Stochastic.Foundations
 import LeanSharp.Stochastic.Mechanics
 import LeanSharp.Stochastic.Minibatch
-import LeanSharp.Stochastic.Rate
 
 /-!
 # Stochastic Aggregator

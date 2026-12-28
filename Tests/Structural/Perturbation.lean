@@ -22,6 +22,7 @@ perturbation exactly in the paper's fallback case.
 
 ## Examples
 
+* `test_norm_samPerturbation_le_interface`.
 * `test_norm_zsharpPerturbation_le_interface`.
 * `test_zsharpPerturbation_fallback_interface`.
 * `test_zsharpPerturbation_eq_filtered_direction`.
@@ -38,6 +39,10 @@ perturbation exactly in the paper's fallback case.
 namespace LeanSharp.Tests
 
 variable {ι : Type*} [Fintype ι] {Λ : Type*} [DecidableEq Λ]
+
+/-- Interface test: the ordinary SAM perturbation stays inside the radius-`ρ` ball. -/
+example (L : W ι → ℝ) (w : W ι) (ρ : ℝ) (hρ : 0 ≤ ρ) : ‖samPerturbation L w ρ‖ ≤ ρ :=
+  norm_samPerturbation_le L w ρ hρ
 
 /-- Interface test: the ZSharp perturbation stays inside the radius-`ρ` ball,
 matching the guarantee the SAM perturbation provides. -/

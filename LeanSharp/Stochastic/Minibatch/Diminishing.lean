@@ -16,6 +16,8 @@ arXiv:2505.02369 for the update the algorithm performs.
 ## Main theorems
 
 * `frequently_lt_of_summable_mul`: weights with a divergent sum force small terms.
+* `minibatchPenalty_nonneg`, `minibatchPenalty_le_abs`, `summable_minibatchPenalty`: the
+  accumulated one-step constants are finite under diminishing schedules.
 * `minibatch_summable_gradient`: the weighted squared gradient norms are summable.
 * `minibatch_frequently_small_gradient`: the expected squared gradient norm falls below
   every positive level infinitely often.
@@ -37,6 +39,28 @@ theorem frequently_lt_of_summable_mul {η a : ℕ → ℝ} (hη : ∀ t, 0 ≤ �
   rw [Real.norm_of_nonneg (hη t), inv_mul_eq_div, le_div_iff₀ hε]
   exact mul_le_mul_of_nonneg_left (not_lt.mp ht) (hη t)
 
+/-- The one-step constant is nonnegative for a nonnegative variance bound. -/
+lemma minibatchPenalty_nonneg {K σsq η : ℝ} (ρ : ℝ) (hK : 0 ≤ K) (hσ : 0 ≤ σsq)
+    (hη : 0 ≤ η) : 0 ≤ minibatchPenalty K σsq η ρ := by
+  unfold minibatchPenalty
+  positivity
+
+/-- Replacing the variance bound by its absolute value only weakens the constant. -/
+lemma minibatchPenalty_le_abs {K : ℝ} (σsq η ρ : ℝ) (hK : 0 ≤ K) :
+    minibatchPenalty K σsq η ρ ≤ minibatchPenalty K |σsq| η ρ := by
+  have h_abs := mul_le_mul_of_nonneg_left (le_abs_self σsq) (mul_nonneg hK (sq_nonneg η))
+  unfold minibatchPenalty
+  linarith
+
+/-- **Finite Total Penalty**: the one-step constants are summable when `∑ η²` and
+`∑ η ρ²` are. -/
+lemma summable_minibatchPenalty (K σsq : ℝ) {η ρ : ℕ → ℝ}
+    (h_sq : Summable fun t => η t ^ 2) (h_rad : Summable fun t => η t * ρ t ^ 2) :
+    Summable fun t => minibatchPenalty K σsq (η t) (ρ t) := by
+  refine ((h_sq.mul_left (K * σsq)).add (h_rad.mul_left (3 / 2 * K ^ 2))).congr fun t => ?_
+  unfold minibatchPenalty
+  ring
+
 variable {ι : Type*} [Fintype ι] {Λ : Type*} [DecidableEq Λ]
 variable {Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
 variable {L : SmoothObjective ι} {G : ℕ → Ω → W ι → W ι} {w0 : W ι} {η ρ : ℕ → ℝ}
@@ -53,23 +77,16 @@ theorem minibatch_summable_gradient
     (h_sq : Summable fun t => η t ^ 2) (h_rad : Summable fun t => η t * ρ t ^ 2) :
     Summable fun t => η t *
       𝔼[fun ω => ‖gradient L.toFun (zsharpMinibatchSequence G w0 η ρ π Qp t ω)‖ ^ 2] := by
-  let K : ℝ := (L.smoothness : ℝ)
-  let P (t : ℕ) : ℝ := K * |σsq| * η t ^ 2 + 3 / 2 * K ^ 2 * (η t * ρ t ^ 2)
-  have hK : 0 ≤ K := L.smoothness.coe_nonneg
-  have hP_sum : Summable P := (h_sq.mul_left _).add (h_rad.mul_left _)
-  have hP_nonneg (t : ℕ) : 0 ≤ P t :=
-    add_nonneg (by positivity) (mul_nonneg (by positivity)
-      (mul_nonneg (hη t) (sq_nonneg _)))
-  have h_penalty (t : ℕ) : minibatchPenalty L.smoothness σsq (η t) (ρ t) ≤ P t := by
-    have h_abs := mul_le_mul_of_nonneg_left (le_abs_self σsq)
-      (mul_nonneg hK (sq_nonneg (η t)))
-    simp only [minibatchPenalty, P, K] at h_abs ⊢
-    linarith
+  let P (t : ℕ) : ℝ := minibatchPenalty L.smoothness |σsq| (η t) (ρ t)
+  have hK : 0 ≤ (L.smoothness : ℝ) := L.smoothness.coe_nonneg
+  have hP_sum : Summable P := summable_minibatchPenalty _ _ h_sq h_rad
+  have hP_nonneg (t : ℕ) : 0 ≤ P t := minibatchPenalty_nonneg _ hK (abs_nonneg _) (hη t)
   refine summable_of_sum_range_le (c := 4 *
     (L.toFun w0 - sInf (Set.range L.toFun) + ∑' t, P t)) (fun t => mul_nonneg (hη t)
       (integral_nonneg fun ω => sq_nonneg _)) fun T => ?_
   have h_partial := minibatch_sum_descent h hη hρ h_tight h_bdd T
-  have h_total := (Finset.sum_le_sum fun t (_ : t ∈ Finset.range T) => h_penalty t).trans
+  have h_total := (Finset.sum_le_sum fun t (_ : t ∈ Finset.range T) =>
+    minibatchPenalty_le_abs σsq (η t) (ρ t) hK).trans
     (hP_sum.sum_le_tsum (Finset.range T) fun t _ => hP_nonneg t)
   simp only [div_mul_eq_mul_div] at h_partial
   rw [← Finset.sum_div] at h_partial

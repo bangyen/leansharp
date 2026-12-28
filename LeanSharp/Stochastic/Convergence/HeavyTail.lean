@@ -3,8 +3,8 @@ Copyright (c) 2026 Bangyen Pham. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bangyen Pham
 -/
-import LeanSharp.Stochastic.Convergence.Assumptions
-import LeanSharp.Stochastic.Foundations.RobbinsMonro
+import LeanSharp.Stochastic.Convergence.Bridges
+import LeanSharp.Stochastic.Foundations.Oracles
 
 /-!
 # Heavy-Tailed Convergence
@@ -16,6 +16,10 @@ contracts to replace traditional finite-variance requirements.
 The proofs do not use the tail bound. The hypotheses already include that the objective is
 an $L^1$-bounded supermartingale, and convergence follows from that alone; deriving the
 supermartingale property from the oracle is open.
+
+## Main definitions
+
+* `ZSharpOracleDescentHypotheses`: the hypothesis bundle of the convergence theorem.
 
 ## Main theorems
 
@@ -31,6 +35,23 @@ open ProbabilityTheory MeasureTheory NNReal
 
 variable {ι : Type*} [Fintype ι]
 variable {Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
+
+/-- Objective convergence hypothesis bundle for heavy-tailed (oracle-based) noise.
+This bundle replaces the bounded-variance assumption with a polynomial-tail
+certificate from a probability oracle. -/
+def ZSharpOracleDescentHypotheses
+    (f : W ι → ℝ)
+    (w : ℕ → Ω → W ι) (η : ℕ → ℝ)
+    (ℱ : ℕ → MeasurableSpace Ω)
+    (ℱfil : Filtration ℕ ‹MeasureSpace Ω›.toMeasurableSpace) : Prop :=
+  RobbinsMonroStepsize η
+    ∧ (∃ C p : ℝ, 0 < C ∧ 1 ≤ p ∧
+      NonGaussianProbabilityOracleProcess (fun t ω => w (t + 1) ω - w t ω))
+    ∧ (∃ R : NNReal,
+    StronglyAdapted ℱfil (fun t ω => f (w t ω))
+      ∧ (∀ t, ℙ[fun ω => f (w (t + 1) ω) | ℱfil t] ≤ᵐ[ℙ] (fun ω => f (w t ω)))
+      ∧ (∀ t, eLpNorm (fun ω => f (w t ω)) 1 ℙ ≤ R))
+    ∧ (∀ t, ℱ t ≤ ‹MeasureSpace Ω›.toMeasurableSpace)
 
 /-- **Heavy-Tailed Robbins-Monro Convergence**:
 If the stochastic update process satisfies the oracle-based descent hypotheses

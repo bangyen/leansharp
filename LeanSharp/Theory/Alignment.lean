@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bangyen Pham
 -/
 import LeanSharp.Core.Models
-import LeanSharp.Stochastic.Mechanics.DescentSteps.ZScore
 import LeanSharp.Theory.Robustness.SensitivityBounds
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -24,21 +23,18 @@ open Real InnerProductSpace ProbabilityTheory MeasureTheory BigOperators
 /-!
 # Alignment Theory
 
-This module unifies the deterministic and stochastic alignment conditions used
-in convergence proofs. By standardizing these contracts, we ensure that
-theoretical analysis remains consistent across different dynamical regimes.
+This module defines when a descent direction is aligned with a target point and shows
+how alignment survives Z-score filtering.
+
 ## Main definitions
 
 * `AlignmentCondition`: Deterministic descent direction alignment.
-* `StochasticAlignmentCondition`: Generalization for stochastic processes.
 
 ## Main theorems
 
 * `inner_hadamard_comm`: Geometric identity for Hadamard products.
 * `alignment_filtered_gradient`: Proof that Z-score filtering preserves alignment.
 * `alignment_condition_of_signal_noise`: Bridge theorem for stochastic models.
-* `deterministic_implies_stochastic_alignment`: Deterministic alignment implies
-  the stochastic variant under a degenerate distribution.
 * `alignment_of_sam_signal_conditions`: Derives pointwise alignment from
   signal-noise conditions on the SAM-perturbed gradient.
 -/
@@ -50,18 +46,6 @@ variable {ι : Type*} [Fintype ι]
 def AlignmentCondition (w w_star : W ι) (g : W ι) (μ L_smooth : ℝ) : Prop :=
   μ * ‖w - w_star‖^2 ≤ @inner ℝ _ _ g (w - w_star) ∧
   ‖g‖ ≤ L_smooth * ‖w - w_star‖
-
-universe u
-variable {Ω : Type u} [MeasureSpace Ω]
-
-/-- **Stochastic Alignment Condition**: A stochastic descent direction `g` is $(\mu, \eta)$-aligned
-    relative to a target `w_star` if its net expected progress exceeds the target threshold. -/
-def StochasticAlignmentCondition (w w_star : W ι) (g : Ω → W ι) (η μ : ℝ) (z : ℝ) : Prop :=
-  let g_f (ω : Ω) := filteredGradient (g ω) z
-  Integrable g_f ∧
-  Integrable (fun ω => ‖g_f ω‖ ^ 2) ∧
-  2 * η * (@inner ℝ _ _ (𝔼[g_f]) (w - w_star)) -
-  η^2 * 𝔼[fun ω => ‖g_f ω‖ ^ 2] ≥ η * μ * ‖w - w_star‖ ^ 2
 
 /-- **Hadamard Inner Product Identity**:
     The inner product of a Hadamard product `hadamard a b` with `v` is the
@@ -139,49 +123,6 @@ theorem alignment_condition_of_signal_noise (Ω : Type*) [MeasureSpace Ω]
   constructor
   · exact alignment_filtered_gradient (m.observed ω) (w - w_star) μ z h_align h_safe
   · exact h_norm
-
-/-- **Alignment Bridging Theorem**: A mathematically formal bridge showing that
-any deterministic gradient satisfying the deterministic AlignmentCondition also
-satisfies the StochasticAlignmentCondition relative to a degenerate volume distribution,
-provided the step-size respects the theoretical local "tightness" threshold bounding
-smoothness against strong convexity. -/
-theorem deterministic_implies_stochastic_alignment (Ω : Type*) [MeasureSpace Ω]
-    [IsProbabilityMeasure (volume : Measure Ω)]
-    (L : W ι → ℝ) (w w_star : W ι) (ε : W ι)
-    (z μ L_smooth : ℝ) (η : ℕ → ℝ) (t : ℕ)
-    (h_align : AlignmentCondition w w_star (filteredGradient (gradient L (w + ε)) z) μ L_smooth)
-    (h_tight : η t * L_smooth ^ 2 ≤ μ) (h_eta : 0 ≤ η t) :
-    StochasticAlignmentCondition (Ω := Ω) w w_star (fun _ => gradient L (w + ε)) (η t) μ z := by
-  unfold StochasticAlignmentCondition AlignmentCondition at *
-  let g_f := filteredGradient (gradient L (w + ε)) z
-  have h1 : Integrable (fun _ : Ω => g_f) := integrable_const _
-  have h2 : Integrable (fun _ : Ω => ‖g_f‖ ^ 2) := integrable_const _
-  refine ⟨h1, h2, ?_⟩
-  rw [integral_const, probReal_univ, one_smul]
-  rw [integral_const, probReal_univ, one_smul]
-  have h_mu : μ * ‖w - w_star‖^2 ≤ inner (𝕜 := ℝ) g_f (w - w_star) := h_align.1
-  have h_L : ‖g_f‖ ≤ L_smooth * ‖w - w_star‖ := h_align.2
-  have h_L_sq : ‖g_f‖^2 ≤ L_smooth^2 * ‖w - w_star‖^2 := by
-    nlinarith [h_L, norm_nonneg g_f, norm_nonneg (w - w_star)]
-  have h_tight_w : (η t) * (η t * L_smooth^2 * ‖w - w_star‖^2) ≤ η t * (μ * ‖w - w_star‖^2) := by
-    apply mul_le_mul_of_nonneg_left
-    · apply mul_le_mul_of_nonneg_right h_tight (sq_nonneg ‖w - w_star‖)
-    · exact h_eta
-  calc η t * μ * ‖w - w_star‖^2
-    _ = 2 * η t * (μ * ‖w - w_star‖^2) - η t * (μ * ‖w - w_star‖^2) := by ring
-    _ ≤ 2 * η t * inner (𝕜 := ℝ) g_f (w - w_star) - η t * (μ * ‖w - w_star‖^2) := by
-      apply sub_le_sub_right
-      apply mul_le_mul_of_nonneg_left h_mu
-      nlinarith [h_eta]
-    _ ≤ 2 * η t * inner (𝕜 := ℝ) g_f (w - w_star) -
-        (η t) * (η t * L_smooth^2 * ‖w - w_star‖^2) := by
-      apply sub_le_sub_left h_tight_w
-    _ = 2 * η t * inner (𝕜 := ℝ) g_f (w - w_star) -
-        (η t)^2 * (L_smooth^2 * ‖w - w_star‖^2) := by ring
-    _ ≤ 2 * η t * inner (𝕜 := ℝ) g_f (w - w_star) - (η t)^2 * ‖g_f‖^2 := by
-      apply sub_le_sub_left
-      apply mul_le_mul_of_nonneg_left h_L_sq
-      nlinarith [sq_nonneg (η t)]
 
 /-- **Alignment from SAM signal conditions**: the `AlignmentCondition` at a point `w`
 can be derived via the alignment bridge from signal-noise conditions on the SAM-perturbed

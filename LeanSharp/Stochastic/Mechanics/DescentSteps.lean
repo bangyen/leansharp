@@ -5,7 +5,6 @@ Authors: Bangyen Pham
 -/
 
 import LeanSharp.Stochastic.Mechanics.DescentSteps.Core
-import LeanSharp.Stochastic.Mechanics.DescentSteps.ZScore
 
 /-!
 # Descent Steps Aggregator

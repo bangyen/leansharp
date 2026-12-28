@@ -20,22 +20,21 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 - **Convergence to an $O(\rho)$ Neighbourhood**: For a smooth, strongly convex loss and $\eta_t L^2 \le \mu/4$, the SAM-ZSharp iterates satisfy $\|w_T - w^*\|^2 \le \prod_t (1 - \eta_t\mu)\,\|w_0 - w^*\|^2 + (2L^2/\mu^2 + 1/2)\rho^2$ ([`zsharp_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/Convergence.lean)). No alignment assumption is needed, and the tests instantiate it on two concrete losses. For $\rho > 0$ the pointwise alignment condition that would give exact convergence is unsatisfiable ([`not_forall_alignment_of_pos_radius`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/AlignmentObstruction.lean)).
 - **Minibatch Non-Convex Rate**: For the paper's stochastic update (filtered ascent, raw descent, one minibatch for both) on a $K$-smooth loss with $\eta K \le 1/2$, the average of $E\|\nabla L(w_t)\|^2$ over $T$ steps is at most $4(L(w_0) - \inf L)/(\eta T) + 4K\eta\sigma^2 + 6K^2\rho^2$ ([`minibatch_nonconvex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/Rate.lean)). The one-step descent is derived from conditional unbiasedness, bounded variance and per-sample smoothness ([`minibatch_conditional_descent`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/Descent.lean)), and the tests instantiate the rate with independent coin-flip noise.
 - **Diminishing Schedules**: If $\sum\eta_t$ diverges while $\sum\eta_t^2$ and $\sum\eta_t\rho_t^2$ converge, the same update satisfies $\liminf_t E\|\nabla L(w_t)\|^2 = 0$, with no remaining floor ([`minibatch_liminf_gradient`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/Diminishing.lean)). This is the analogue of the paper's Corollary 5.
-- **Conditional Stochastic Rates**: $O(1/T)$ from an assumed per-step contraction, and $O(1/\sqrt{T})$ for non-convex objectives from an assumed descent envelope. Both concern the older `stochasticZSharpStep`, which is not the paper's update (see [Scope & Limitations](#scope--limitations)).
-- **Unified Alignment Framework**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) bridge linking deterministic gradient geometry to stochastic Z-score filtering.
+- **Almost-Sure Convergence**: When $\sum\eta_t^2$ and $\sum\eta_t\rho_t^2$ converge and the loss is bounded below, $L(w_t)$ converges along almost every trajectory of the same update ([`minibatch_almost_sure_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/AlmostSure.lean)). The supermartingale behind this is constructed from the descent bound, not assumed.
+- **Strongly Convex Minibatch Rate**: With $\eta_t = 2/(\mu(t + \gamma))$ and $\gamma \ge \max(2, 8K^2/\mu^2)$, $E\|w_T - w^*\|^2 \le (\gamma\|w_0 - w^*\|^2 + 8\sigma^2/\mu^2)/(T + \gamma) + (2K^2/\mu^2 + 1/2)\rho^2$, the same perturbation floor as in the deterministic theorem ([`minibatch_strongly_convex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/StronglyConvex.lean)).
+- **Alignment**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) condition on descent directions, and conditions under which Z-score filtering preserves it.
 - **Sharpness Bound Comparison**: If the population risk satisfies the filtered sharpness bound ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)), it satisfies the standard SAM one, by the filter's $L_2$ contraction; the filtered bound also integrates to an expected-risk form. The bound itself is a hypothesis, not a proved generalization guarantee.
 - **Supermartingale Convergence**: Almost-sure convergence of the objective when it is assumed to be an $L^1$-bounded supermartingale ([`zsharp_heavy_tail_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Convergence/HeavyTail.lean)). The statement also carries Cauchy or $\alpha$-stable tail hypotheses, but the proof does not use them.
 - **Percentile Filter Sparsity**: The paper's own thresholding rule, formalized by rank counting, retains at most $n - \lceil Q_p n\rceil$ of each layer's $n$ coordinates ([`percentile_mask_sparsity`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Core/PercentileFilters.lean)) — the fixed-fraction guarantee a $z\sigma$ threshold cannot give.
 - **Concentration & Infinite-Width Stability**: Discrete vector concentration (Chebyshev) on Z-score mask coverage, plus infinite-width filtered-norm/mean/std domination under convergent gradient norms — the CLT-substitute program ([`Concentration`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Concentration.lean), [`InfiniteLimit`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/InfiniteLimit.lean)).
 - **Filter Statistical Guarantees**: Zero filter bias on symmetric heavy-tailed noise (Cauchy, $\alpha$-stable): $E[\mathrm{filteredGradient}\ \eta] = E[\mathrm{zFilteredEmpiricalMean}\ \eta] = 0$ for the sample estimator the algorithm uses ([`FilterBias`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/FilterBias.lean)).
 - **Estimator Breakdown Analysis**: The empirical mean has finite-sample breakdown point $1/n$ ([`mean_breakdown_point_zero`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/BreakdownPoint.lean)) while the geometric median's is at least $1/2$, with the matching adversarial side ([`geometric_median_breakdown_point_ge_half`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/BreakdownPoint.lean), [`median_breakdown`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/MedianComparison/Breakdown.lean)); under a strict-majority fixed subset, one movable outlier drives the mean unbounded while the median stays bounded ([`median_bounded_mean_unbounded_one_outlier_of_majority`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/ComparisonResults.lean)).
-- **SAM Non-Convex Rate**: The conditional $O(1/\sqrt{T})$ result with explicit $2L^2\rho^2$ perturbation penalty ([`sam_nonconvex_rate_complete`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Foundations/Schedules/SamNonconvex.lean), [`SAMDescent`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Convergence/Process/SamDescent.lean), [`SAMOracle`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Foundations/SAMOracle.lean)).
 
 ## Immediate Roadmap
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
-| **Retire the Old Stochastic Step** | Medium | The results over `stochasticZSharpStep` are conditional and concern a different algorithm. Port what is worth keeping to `zsharpMinibatchStep` and remove the rest. |
-| **Use the Heavy-Tail Oracle** | Medium | `zsharp_heavy_tail_convergence` assumes the supermartingale property and ignores its tail bound. Either derive the former from the latter or drop the oracle from the statement. |
+| **Resolve the Heavy-Tail Theorem** | Medium | `zsharp_heavy_tail_convergence` assumes the supermartingale property and ignores its tail bound, and `minibatch_almost_sure_convergence` now derives that property under bounded variance. Either prove a result that uses the tail bound, for noise without a second moment, or remove the theorem and its oracles. |
 | **Unbounded Heavy-Tailed Witness** | Low | The $\alpha$-stable and Cauchy oracles are only instantiated with constant noise. Mathlib's `paretoMeasure` is a candidate for a genuinely polynomial-tailed one. |
 
 ## Scope & Limitations
@@ -47,8 +46,7 @@ step (i) only — "ZSharp keeps steps (ii) and (iii) identical to SAM"; `percent
 largest absolute Z-scores; statistics are per layer, via a partition `π : ι → Λ` whose fibers are the
 layers; and the threshold is the percentile $Q_p$, not a multiple of $\sigma$. Its stochastic
 counterpart is `zsharpMinibatchStep`, which reduces to `zsharpStep` when the minibatch gradient is the full
-one. The older `stochasticZSharpStep` is a different algorithm: it filters the descent gradient with the
-inlier `zScoreMask`.
+one.
 
 Two conventions are fixed here that the paper leaves open, and both are worth stating plainly. The paper
 does not say which percentile convention it uses, so this formalization takes **nearest-rank** with the
@@ -85,11 +83,6 @@ robustness, and the statistical properties of the filter. Within generalization,
 distributional consequences of an assumed **sharpness** bound (`ZSharpPacBayesBound`), but deliberately does not develop the
 full KL-divergence PAC-Bayes risk form (with prior/posterior complexity term) or convergence results that
 require idealized assumptions unmet by deep networks; that material is out of scope.
-
-**Conditional SAM rate.** `sam_nonconvex_rate_complete` concerns `stochasticZSharpStep` and holds conditional
-on the `SAMDescentEnvelope` premise, which is not derived for that step. `minibatch_nonconvex_rate` needs no
-such premise. Its $6K^2\rho^2$ floor does not decay with $T$, whereas the assumed envelope makes the
-perturbation penalty decay like $1/\sqrt{T}$.
 
 **Heavy-tail oracles.** The `AlphaStableProbabilityOracle`/`CauchyProbabilityOracle` predicates are
 polynomial-tail *upper bounds* (`ℙ[‖ξ‖ ≥ r] ≤ C/r^α`), and any bounded noise satisfies them. The heavy-tail

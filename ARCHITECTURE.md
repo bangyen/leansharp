@@ -29,10 +29,9 @@ The framework provides proofs for **Mask Contraction** ($\|g_{filt}\| \le \|g\|$
 
 ## The Alignment Bridge
 
-The `AlignmentCondition` links the deterministic geometry of the loss landscape to the stochastic behavior of the gradient filter.
+The `AlignmentCondition` links the geometry of the loss landscape to the behavior of the gradient filter.
 
 - **`AlignmentCondition`**: Defines when a descent direction is "well-aligned" with the global minimum.
-- **`StochasticAlignmentCondition`**: Generalizes alignment for stochastic processes, ensuring that the *expected* progress remains positive after filtering and noise.
 - **`alignment_filtered_gradient`**: A core theorem proving that Z-score filtering preserves alignment under specific signal-noise conditions.
 - **`not_forall_alignment_of_pos_radius`**: For $\rho > 0$, `AlignmentCondition` cannot hold along the ZSharp update at every point of a smooth strongly convex loss. `zsharp_convergence` therefore does not assume it and proves convergence to an $O(\rho)$ neighbourhood instead.
 
@@ -43,6 +42,7 @@ The `AlignmentCondition` links the deterministic geometry of the loss landscape 
 - **`zsharpMinibatchStep G w`**: One update from a minibatch gradient field `G : W ι → W ι`, evaluated at `w` for the filtered ascent and at the perturbed point for the raw descent.
 - **`MinibatchOracle`**: The assumptions on the random fields along the iterates: per-sample smoothness, conditional unbiasedness and bounded conditional variance. Integrability of the iterates is derived, not assumed.
 - **`minibatch_step_descent`**: A pathwise bound that is linear in the noise and its square, so the conditional and expected bounds follow by taking expectations.
+- **`minibatchPotential`**: The suboptimality plus all penalties still to come, a supermartingale that yields almost-sure convergence of the loss.
 
 ## Stability Certificates
 

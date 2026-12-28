@@ -3,7 +3,7 @@ Copyright (c) 2026 Bangyen Pham. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bangyen Pham
 -/
-import LeanSharp.Stochastic.Convergence.Process
+import LeanSharp.Core.Landscape
 import Mathlib.Order.Filter.Basic
 import Mathlib.Probability.Martingale.Convergence
 import Mathlib.Topology.Basic
@@ -20,13 +20,11 @@ assumptions.
 
 * `ZSharpObjectiveAsConvergence`.
 * `RobbinsMonroStepsize`.
-* `ZSharpSupermartingaleAsBridge`.
 
 ## Theorems
 
 * `zsharp_objective_as_convergence_of_submartingale`.
 * `zsharp_objective_as_convergence_of_neg_submartingale`.
-* `zsharp_objective_as_convergence_of_bridge_contract`.
 -/
 
 namespace LeanSharp
@@ -48,21 +46,6 @@ nonnegativity, square-summability, and vanishing step sizes. -/
 def RobbinsMonroStepsize (η : ℕ → ℝ) : Prop :=
   (∀ t, 0 ≤ η t) ∧ Summable (fun t => (η t) ^ 2) ∧
     Filter.Tendsto η Filter.atTop (nhds 0)
-
-/-- **Supermartingale-to-a.s. bridge contract for ZSharp objectives**: this
-predicate packages the expected-descent envelope and Robbins-Monro step-size
-assumptions into a single hypothesis that returns almost-sure convergence of the
-objective sequence. It isolates the exact theorem gap needed to connect
-expectation-level control to pathwise convergence. -/
-def ZSharpSupermartingaleAsBridge
-    (L_smooth : ℝ) (f : W ι → ℝ)
-    (w : ℕ → Ω → W ι) (η : ℕ → ℝ) (σsq : ℝ) : Prop :=
-  RobbinsMonroStepsize η →
-  (∀ T : ℕ,
-    (∑ t ∈ Finset.range T, (η t / 4) * 𝔼[fun ω => ‖gradient f (w t ω)‖ ^ 2]) ≤
-      𝔼[fun ω => f (w 0 ω)] - 𝔼[fun ω => f (w T ω)] +
-      (∑ t ∈ Finset.range T, (η t ^ 2 * L_smooth / 2) * σsq)) →
-  ZSharpObjectiveAsConvergence f w
 
 omit [Fintype ι] in
 /-- **Concrete Mathlib bridge for objective convergence**: if the objective process
@@ -113,23 +96,5 @@ theorem zsharp_objective_as_convergence_of_neg_submartingale
         (nhds (-(ℱ.limitProcess (fun t ω => -f (w t ω)) ℙ ω))) :=
     h_neg_cont.comp hω
   simpa only [neg_neg] using h_tendsto_obj
-
-omit [IsProbabilityMeasure (volume : Measure Ω)] in
-/-- **Bridge-contract eliminator**: this theorem turns the project-level
-`ZSharpSupermartingaleAsBridge` package and Robbins-Monro step-size assumptions
-into an explicit almost-sure objective convergence conclusion. It exists as the
-canonical entry point for callers that treat bridge hypotheses as a reusable API
-layer over Mathlib convergence machinery. -/
-theorem zsharp_objective_as_convergence_of_bridge_contract
-    (L_smooth : ℝ) (f : W ι → ℝ)
-    (w : ℕ → Ω → W ι) (η : ℕ → ℝ) (σsq : ℝ)
-    (hη : RobbinsMonroStepsize η)
-    (h_env : ∀ T : ℕ,
-      (∑ t ∈ Finset.range T, (η t / 4) * 𝔼[fun ω => ‖gradient f (w t ω)‖ ^ 2]) ≤
-        𝔼[fun ω => f (w 0 ω)] - 𝔼[fun ω => f (w T ω)] +
-        (∑ t ∈ Finset.range T, (η t ^ 2 * L_smooth / 2) * σsq))
-    (h_bridge : ZSharpSupermartingaleAsBridge L_smooth f w η σsq) :
-    ZSharpObjectiveAsConvergence f w :=
-  h_bridge hη h_env
 
 end LeanSharp

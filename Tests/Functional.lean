@@ -5,7 +5,6 @@ Authors: Bangyen Pham
 -/
 
 import Tests.Functional.HeavyTail
-import Tests.Functional.Integrability
 import Tests.Functional.RobbinsMonro
 
 /-!

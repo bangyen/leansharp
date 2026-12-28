@@ -4,11 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Bangyen Pham
 -/
 
+import LeanSharp.Stochastic.Minibatch.AlmostSure
+import LeanSharp.Stochastic.Minibatch.Contraction
 import LeanSharp.Stochastic.Minibatch.Descent
 import LeanSharp.Stochastic.Minibatch.Diminishing
 import LeanSharp.Stochastic.Minibatch.Integrability
 import LeanSharp.Stochastic.Minibatch.Rate
 import LeanSharp.Stochastic.Minibatch.Step
+import LeanSharp.Stochastic.Minibatch.StronglyConvex
 
 /-!
 # Minibatch ZSharp Aggregator

@@ -19,8 +19,8 @@ alignment condition is assumed.
 
 ## Main theorems
 
-* `condExp_inner_noise` (on `MinibatchOracle`): the noise is conditionally orthogonal to the
-  gradient at the current iterate.
+* `condExp_inner_noise` (on `MinibatchOracle`): the noise is conditionally orthogonal to
+  every vector determined by the past.
 * `minibatch_conditional_descent`: the conditional descent bound.
 * `minibatch_expected_descent`: its integrated form.
 -/
@@ -35,15 +35,13 @@ variable {L : SmoothObjective ι} {G : ℕ → Ω → W ι → W ι} {w0 : W ι}
 variable {π : ι → Λ} {Qp σsq : ℝ} {w : ℕ → Ω → W ι}
 variable {ℱ : Filtration ℕ ‹MeasureSpace Ω›.toMeasurableSpace}
 
-/-- **Conditional Orthogonality**: the gradient at the current iterate is determined by the
-past, so it pulls out of the conditional expectation and meets mean-zero noise. -/
+/-- **Conditional Orthogonality**: a square-integrable vector determined by the past pulls
+out of the conditional expectation and meets mean-zero noise. -/
 theorem MinibatchOracle.condExp_inner_noise (h : MinibatchOracle L G w ℱ σsq) {t : ℕ}
-    (hw : MemLp (w t) 2 ℙ) :
-    ℙ[fun ω => inner ℝ (gradient L.toFun (w t ω)) (minibatchNoise L.toFun G w t ω) | ℱ t]
-      =ᵐ[ℙ] 0 := by
+    {v : Ω → W ι} (hv_meas : StronglyMeasurable[ℱ t] v) (hv : MemLp v 2 ℙ) :
+    ℙ[fun ω => inner ℝ (v ω) (minibatchNoise L.toFun G w t ω) | ℱ t] =ᵐ[ℙ] 0 := by
   have h_pull := condExp_bilin_of_stronglyMeasurable_left (μ := ℙ) (m := ℱ t) (innerSL ℝ)
-    (L.lipschitz.continuous.comp_stronglyMeasurable (h.adapted t))
-    (integrable_inner_of_memLp (memLp_gradient_comp L hw) (h.noise_memLp t))
+    hv_meas (integrable_inner_of_memLp hv (h.noise_memLp t))
     ((h.noise_memLp t).integrable one_le_two)
   refine h_pull.trans ?_
   filter_upwards [h.noise_mean t] with ω hω
@@ -101,7 +99,9 @@ theorem minibatch_conditional_descent
   have hA_cond : ℙ[A | ℱ t] = A := condExp_of_stronglyMeasurable (ℱ.le t) hA_meas hA_int
   have h_coeff : 0 ≤ K * η t ^ 2 := mul_nonneg L.smoothness.coe_nonneg (sq_nonneg _)
   filter_upwards [h_mono, h_outer, h_inner, condExp_smul (2 * K * η t ^ 2 - η t) X (ℱ t),
-    condExp_smul (K * η t ^ 2) S (ℱ t), h.condExp_inner_noise (hw t), h.noise_variance t]
+    condExp_smul (K * η t ^ 2) S (ℱ t), h.condExp_inner_noise
+      (L.lipschitz.continuous.comp_stronglyMeasurable (h.adapted t)) h_grad,
+    h.noise_variance t]
     with ω h1 h2 h3 h4 h5 h6 h7
   rw [h2, Pi.add_apply, h3, Pi.add_apply, h4, h5, Pi.smul_apply, Pi.smul_apply, h6,
     Pi.zero_apply, smul_zero, zero_add, hA_cond, smul_eq_mul] at h1

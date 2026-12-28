@@ -5,7 +5,6 @@ Authors: Bangyen Pham
 -/
 
 import LeanSharp.Stochastic.Mechanics.DescentSteps
-import LeanSharp.Stochastic.Mechanics.SampleErrors
 import LeanSharp.Stochastic.Mechanics.SharpnessMap
 
 /-!
