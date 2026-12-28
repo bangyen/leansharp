@@ -6,6 +6,7 @@ Authors: Bangyen Pham
 
 import LeanSharp.Theory.FilterCost.Ascent
 import LeanSharp.Theory.FilterCost.Energy
+import LeanSharp.Theory.FilterCost.Sharpness
 
 /-!
 # Filter Cost Aggregator

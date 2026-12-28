@@ -7,6 +7,7 @@ Authors: Bangyen Pham
 import Tests.Landscape.CosineDecays
 import Tests.Landscape.IllConditioned
 import Tests.Landscape.QuadraticBowl
+import Tests.Landscape.RadiusLimits
 
 /-!
 # Landscape Tests

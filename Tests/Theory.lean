@@ -10,6 +10,7 @@ import Tests.Theory.MinibatchConvergence
 import Tests.Theory.MinibatchNoise
 import Tests.Theory.PacBayes
 import Tests.Theory.Robustness
+import Tests.Theory.SparseSignal
 
 /-!
 # Theory Tests

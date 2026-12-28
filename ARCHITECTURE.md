@@ -51,6 +51,19 @@ The `AlignmentCondition` links the geometry of the loss landscape to the behavio
 - **`inner_zsharpAscent`**: A $0/1$ mask satisfies $\langle g, g_\Omega\rangle = \|g_\Omega\|^2$, so the first-order gain is exactly $\rho\|g_\Omega\|$ when the filter keeps something nonzero.
 - **`outlierGradient`**: The worst case, a layer of ones with one small coordinate. The filter ranks by distance from the layer mean and keeps only the small one.
 
+## When Filtering Helps
+
+`LeanSharp.Theory.SparseSignal` drives both ascent steps with a noisy gradient `s + ξ` and measures the gain along the true gradient `s`.
+
+- **`filter_recovers_support`**: The filter keeps exactly the support of `s` when signal entries exceed $4\tau$ plus twice the layer's mean signal, the noise is bounded by $\tau$, and the percentile matches.
+- **`samAscent_gain_le_zsharpAscent_gain`**: Removing only noise leaves the inner product with `s` unchanged and shrinks the norm, so the normalized step gains more.
+
+## Radius and Convergence
+
+- **`HasTaylorHessian`**: The gradient is linear up to a quadratic error with symmetric slope. A Lipschitz Hessian provides it.
+- **`inner_perturbed_gradient_ge`**: The first-order effect of the ascent step on the distance to the optimum is $\langle\varepsilon, \nabla L(w)\rangle \ge 0$, which is why the neighbourhood shrinks to order $\rho^4$ when curvature varies slowly.
+- **`percentileTailMask_eventually_eq`**: Without ties the mask is locally constant, which makes the implicit penalty differentiable.
+
 ## Stability Certificates
 
 To support Hessian-based analysis, LeanSharp enforces regularity constraints through `StabilityCertificate`.

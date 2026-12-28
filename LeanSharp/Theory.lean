@@ -8,8 +8,10 @@ import LeanSharp.Theory.Alignment
 import LeanSharp.Theory.Concentration
 import LeanSharp.Theory.Dynamics
 import LeanSharp.Theory.FilterCost
+import LeanSharp.Theory.ImplicitRegularizer
 import LeanSharp.Theory.InfiniteLimit
 import LeanSharp.Theory.Robustness
+import LeanSharp.Theory.SparseSignal
 import LeanSharp.Theory.Structural
 
 /-!
