@@ -63,4 +63,11 @@ example (D : DimensionSequence) (g : D.GradientSequence) (z c : ℝ)
       vectorStd (FilteredSequence D g z n) ≤ c + ε :=
   filteredStdDominated h
 
+/-- **Vanishing Statistics**: on the standard widths `Fin n`, bounded gradients have
+filtered mean and standard deviation tending to zero. -/
+example (g : standardDimSequence.GradientSequence) (z c : ℝ) (h : ∀ n, ‖g n‖ ≤ c) :
+    HasAnalyticalFilteredMean standardDimSequence g z 0 ∧
+      HasAnalyticalFilteredStd standardDimSequence g z 0 :=
+  ⟨filteredMean_tendsto_zero h, filteredStd_tendsto_zero h⟩
+
 end LeanSharp.Tests

@@ -34,6 +34,33 @@ example : ∃ (n : ℕ) (Qp : ℝ), ∀ (ξ : W (Fin 2 ⊕ Fin n)) (ρ : ℝ),
           (zsharpAscent (twoSpikeSignal n + ξ) (fun _ => ()) ρ Qp) :=
   exists_dimension_free_advantage (by norm_num)
 
+/-- **A Mismatched Percentile**: ten coordinates carry two spikes, but the filter drops only
+half of them, so three noise coordinates survive. The gain is still bounded below. -/
+example (ξ : W (Fin 2 ⊕ Fin 8)) (ρ : ℝ) (hρ : 0 ≤ ρ) (h_noise : ∀ i, |ξ i| ≤ 1) :
+    ρ * (3 * ‖twoSpikeSignal 8‖ ^ 2) / (5 * ‖twoSpikeSignal 8‖ + 4 * (1 * √(3 : ℕ))) ≤
+      inner ℝ (twoSpikeSignal 8) (zsharpAscent (twoSpikeSignal 8 + ξ) (fun _ => ()) ρ
+        (1 / 2)) := by
+  have h_mean : blockMean (twoSpikeSignal 8) (fun _ => ()) () = 0 := by
+    rw [blockMean_const, vectorMean]
+    change (∑ i, (Sum.elim ![5, -5] fun _ => 0 : Fin 2 ⊕ Fin 8 → ℝ) i) / _ = 0
+    rw [Fintype.sum_sum_type, Fin.sum_univ_two]
+    change ((5 : ℝ) + -5 + ∑ _j : Fin 8, (0 : ℝ)) / _ = 0
+    rw [Finset.sum_const_zero, add_neg_cancel, add_zero, zero_div]
+  have h_card : (spikeSupport 8).card = 2 := by decide
+  have h_total : Fintype.card (Fin 2 ⊕ Fin 8) = 10 := by decide
+  have h_ceil : ⌈(1 / 2 : ℝ) * (Fintype.card (Fin 2 ⊕ Fin 8) : ℝ)⌉₊ = 5 := by
+    rw [h_total, show (1 / 2 : ℝ) * ((10 : ℕ) : ℝ) = ((5 : ℕ) : ℝ) by norm_num,
+      Nat.ceil_natCast]
+  refine mild_filter_gain_ge _ ξ ρ (1 / 2) (spikeSupport 8) 3 hρ zero_le_one (by norm_num)
+    (fun h => ?_) (twoSpikeSignal_zero 8) h_noise (fun i hi => ?_) ?_ ?_
+  · have h_coord : (5 : ℝ) = 0 := congrArg (fun v : W (Fin 2 ⊕ Fin 8) => v (Sum.inl 0)) h
+    norm_num at h_coord
+  · rw [abs_twoSpikeSignal 8 i hi, h_mean, abs_zero]
+    norm_num
+  · rw [h_ceil, h_card, h_total]
+    norm_num
+  · rw [h_ceil, h_card, h_total]
+
 /-- **Pathwise With Coin Flips**: for noise `±v` with `|v i| ≤ 1`, every flip sequence
 gives ZSharp at least `3/5` of the best first-order gain. -/
 theorem coin_spike_zsharp_gain (n : ℕ) (v : W (Fin 2 ⊕ Fin n)) (h_v : ∀ i, |v i| ≤ 1)

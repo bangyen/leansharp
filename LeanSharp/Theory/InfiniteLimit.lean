@@ -40,6 +40,8 @@ to their analytical distributions.
 * `filteredMeanDominated`: Proves the filtered mean is eventually bounded in the limit.
 * `filteredStdDominated`: Proves the filtered standard deviation is eventually bounded
   in the limit.
+* `filteredMean_tendsto_zero`, `filteredStd_tendsto_zero`: in infinite width both
+  statistics vanish as soon as the gradient norms stay bounded.
 -/
 
 namespace LeanSharp
@@ -100,9 +102,8 @@ def HasAnalyticalFilteredStd (D : DimensionSequence) (g : GradientSequence D) (z
   HasAnalyticalStd D (FilteredSequence D g z) σ_f
 
 /-- **Concentration Stability Theorem**:
-If dimension diverges, the empirical Z-score mask's coverage is upper-bounded by $1/z^2$
-due to discrete vector concentration (Chebyshev). This bridges the geometry of finite-width
-networks with stable analytical generalization limits. -/
+At every width the fraction of coordinates outside the Z-score threshold is at most $1/z^2$
+(discrete Chebyshev), so the same bound holds along any sequence of widths. -/
 theorem ConcentrationStabilityTheorem (D : DimensionSequence)
     (g : GradientSequence D) (z : ℝ) (hz : 0 < z)
     (h_var_pos : ∀ n, vectorVariance (g n) > 0)
@@ -164,6 +165,30 @@ theorem filteredStdDominated {D : DimensionSequence} {g : GradientSequence D} {z
     vectorStd (FilteredSequence D g z n) ≤ ‖FilteredSequence D g z n‖ :=
       vectorStd_le_norm _
     _ ≤ c + ε := hn
+
+/-- A bound divided by the root of the width tends to zero in infinite width. -/
+private lemma tendsto_div_sqrt_card (D : DimensionSequence) [IsInfiniteWidth D] (c : ℝ) :
+    Tendsto (fun n => c / √(Fintype.card (D.ι n) : ℝ)) atTop (nhds 0) :=
+  tendsto_const_nhds.div_atTop (Real.tendsto_sqrt_atTop.comp
+    (tendsto_natCast_atTop_atTop.comp IsInfiniteWidth.card_tendsto_atTop))
+
+/-- **Vanishing Filtered Mean**: in infinite width, if the gradient norms stay bounded, the
+empirical mean of the filtered gradient tends to zero. -/
+theorem filteredMean_tendsto_zero {D : DimensionSequence} [IsInfiniteWidth D]
+    {g : GradientSequence D} {z c : ℝ} (h : ∀ n, ‖g n‖ ≤ c) :
+    HasAnalyticalFilteredMean D g z 0 := by
+  refine squeeze_zero_norm (fun n => ?_) (tendsto_div_sqrt_card D c)
+  exact (abs_vectorMean_le_norm_div_sqrt _).trans (div_le_div_of_nonneg_right
+    ((norm_filtered_gradient_le (g n) z).trans (h n)) (Real.sqrt_nonneg _))
+
+/-- **Vanishing Filtered Standard Deviation**: under the same condition the standard
+deviation of the filtered gradient tends to zero. -/
+theorem filteredStd_tendsto_zero {D : DimensionSequence} [IsInfiniteWidth D]
+    {g : GradientSequence D} {z c : ℝ} (h : ∀ n, ‖g n‖ ≤ c) :
+    HasAnalyticalFilteredStd D g z 0 := by
+  refine squeeze_zero (fun n => Real.sqrt_nonneg _) (fun n => ?_) (tendsto_div_sqrt_card D c)
+  exact (vectorStd_le_norm_div_sqrt _).trans (div_le_div_of_nonneg_right
+    ((norm_filtered_gradient_le (g n) z).trans (h n)) (Real.sqrt_nonneg _))
 
 end DimensionSequence
 

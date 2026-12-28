@@ -33,7 +33,7 @@ Z-score masking.
 * `zScoreMask_isZeroOne`: The Z-score mask is `0`/`1`-valued.
 * `norm_sq_filtered_gradient_le`: Proves that the filter is an $L_2$ contraction.
 * `zscore_mask_nonempty`: Proves that the filter preserves at least one component
-  when $z \le 1$.
+  when $z \ge 1$.
 * `filtered_gradient_eq_self_of_std_zero`: Proves that constant gradients are
   preserved by the filter.
 * `zscore_mask_idempotent`: Proves the mask is idempotent under Hadamard product.

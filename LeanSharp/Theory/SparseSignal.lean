@@ -5,6 +5,7 @@ Authors: Bangyen Pham
 -/
 
 import LeanSharp.Theory.SparseSignal.Alignment
+import LeanSharp.Theory.SparseSignal.Mismatch
 import LeanSharp.Theory.SparseSignal.Random
 import LeanSharp.Theory.SparseSignal.Recovery
 import LeanSharp.Theory.SparseSignal.Separation

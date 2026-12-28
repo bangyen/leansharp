@@ -11,9 +11,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 /-!
 # PAC-Bayes Bounds for Filtered SAM
 
-This module formalizes the generalization benefits of Z-score gradient filtering.
-We establish that filtering outliers acts as a structural regularizer that
-reduces the effective complexity of the hypothesis class.
+This module compares two sharpness bounds on the population risk, one with the full
+gradient norm and one with the norm of the filtered gradient. Both are hypotheses. The
+filtered one is the stronger hypothesis, so assuming it yields a smaller bound; nothing
+here shows that filtering makes it true.
 
 ## Main definitions
 
@@ -23,7 +24,8 @@ reduces the effective complexity of the hypothesis class.
 ## Main theorems
 
 * `standard_bound_of_z_sharp`: Proves that a ZSharp PAC-Bayes bound implies
-  a standard SAM sharpness bound (showing ZSharp is the stricter/tighter condition).
+  a standard SAM sharpness bound.
+* `exists_sharp_bound_not_z_sharp`: The converse fails wherever the filter removes energy.
 * `z_sharp_pac_bayes_expected`: Proves that pointwise ZSharp bounds integrate
   to a distributional bound compatible with the general PAC-Bayes bound.
 -/
@@ -41,8 +43,8 @@ def ZSharpPacBayesBound (L_D L_S : W ι → ℝ) (w : W ι) (ρ z : ℝ) (C : �
 
 /-- **ZSharp Generalization Hierarchy**:
     Any population risk bound that holds for Filtered SAM (ZSharp) also holds
-    for standard SAM under the PAC-Bayes sharpness formulation.
-    This establishes that ZSharp is a tighter "Generalization Basis". -/
+    for standard SAM under the PAC-Bayes sharpness formulation. The filtered bound is
+    therefore the stronger assumption. -/
 theorem standard_bound_of_z_sharp (L_D L_S : W ι → ℝ) (w : W ι) (ρ z C : ℝ) (hρ : 0 ≤ ρ)
     (h_zs : ZSharpPacBayesBound L_D L_S w ρ z C) :
     PacBayesSharpnessBound L_D L_S w ρ C := by
@@ -50,6 +52,16 @@ theorem standard_bound_of_z_sharp (L_D L_S : W ι → ℝ) (w : W ι) (ρ z C : 
   unfold PacBayesSharpnessBound
   have h_benefit := z_sharp_gap_benefit (gradient L_S w) z ρ hρ
   linarith
+
+/-- **The Converse Fails**: where the filter shrinks the gradient and `ρ > 0`, some population
+risk satisfies the standard sharpness bound and violates the filtered one. -/
+theorem exists_sharp_bound_not_z_sharp (L_S : W ι → ℝ) (w : W ι) (ρ z C : ℝ) (hρ : 0 < ρ)
+    (h_shrinks : ‖filteredGradient (gradient L_S w) z‖ < ‖gradient L_S w‖) :
+    ∃ L_D : W ι → ℝ, PacBayesSharpnessBound L_D L_S w ρ C ∧
+      ¬ ZSharpPacBayesBound L_D L_S w ρ z C := by
+  refine ⟨fun v => L_S v + ‖gradient L_S v‖ * ρ + C, le_refl _, fun h => ?_⟩
+  unfold ZSharpPacBayesBound at h
+  linarith [mul_lt_mul_of_pos_right h_shrinks hρ]
 
 /-- **ZSharp to Distributional PAC-Bayes**:
     A pointwise `ZSharpPacBayesBound` integrates to an expected-risk inequality

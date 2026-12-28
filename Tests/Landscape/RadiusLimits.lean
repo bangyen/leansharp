@@ -16,6 +16,10 @@ import Mathlib.Analysis.PSeries
 This module exists to contrast a fixed and a vanishing radius on one concrete loss, and to
 record how small layers interact with the filter.
 
+## Definitions
+
+* `halfSquareTwice`: the loss bundled with its second-order regularity.
+
 ## Theorems
 
 * `halfSquare_fixed_radius_cycles`: at a fixed radius some run never approaches the optimum.
@@ -24,6 +28,7 @@ record how small layers interact with the filter.
   fixed radius.
 * `pair_layer_filtered_eq_zero`: a layer of two coordinates is always filtered to zero, so
   two-dimensional single-layer examples use the fallback to SAM.
+* `halfSquare_implicit_penalty`: the implicit-penalty theorem at a concrete point.
 -/
 
 namespace LeanSharp.Tests
@@ -104,16 +109,64 @@ theorem pair_layer_filtered_eq_zero (g : W (Fin 2)) {Qp : ℝ} (hQ : 0 < Qp) :
   change g i * (WithLp.equiv 2 (Fin 2 → ℝ) (percentileTailMask g _ Qp)) i = 0
   rw [h_mask, mul_zero]
 
-/-- The hypotheses of the implicit-penalty theorem are satisfiable: at a point with no ties
-inside a layer the filter's mask is locally constant. -/
-example (L : TwiceDifferentiable (Fin 3)) (w : W (Fin 3)) (Qp : ℝ)
-    (h_ties : ∀ i k, k ≠ i → absDev (gradient L.toFun w) (fun _ => ()) k ≠
-      absDev (gradient L.toFun w) (fun _ => ()) i)
-    (h_ne : ‖percentileFilteredGradient (gradient L.toFun w) (fun _ => ()) Qp‖ ≠ 0) :
-    HasDerivAt
-      (fun ρ => gradient L.toFun (w + zsharpPerturbation L.toFun w (fun _ => ()) ρ Qp))
-      (gradient (fun v => ‖percentileFilteredGradient (gradient L.toFun v)
-        (fun _ => ()) Qp‖) w) 0 :=
-  hasDerivAt_zsharp_gradient L w (fun _ => ()) Qp (fun i k _ => h_ties i k) h_ne
+/-- The loss $\|w\|^2/2$ as a twice differentiable function. -/
+noncomputable def halfSquareTwice : TwiceDifferentiable (Fin 3) where
+  toFun := (halfSquare (Fin 3)).toFun
+  differentiable := by
+    have h_sq : ContDiff ℝ 2 fun v : W (Fin 3) => ‖v‖ ^ 2 := contDiff_norm_sq ℝ
+    change ContDiff ℝ 2 fun v : W (Fin 3) => ‖v‖ ^ 2 / 2
+    exact h_sq.div_const 2
+
+/-- **Implicit Penalty at a Concrete Point**: at `(3, 1, 0)` no two coordinates tie and the
+filter keeps something, so to first order ZSharp follows the gradient of the filtered
+gradient norm. -/
+theorem halfSquare_implicit_penalty :
+    let L := halfSquareTwice.toFun
+    let w : W (Fin 3) := WithLp.toLp 2 ![3, 1, 0]
+    HasDerivAt (fun ρ => gradient L (w + zsharpPerturbation L w (fun _ => ()) ρ (1 / 3)))
+      (gradient (fun v => ‖percentileFilteredGradient (gradient L v)
+        (fun _ => ()) (1 / 3)‖) w) 0 := by
+  intro L w
+  have h_grad : gradient L w = w := gradient_halfSquare w
+  have h_mean : blockMean w (fun _ => ()) () = 4 / 3 := by
+    rw [blockMean_const, vectorMean]
+    change (∑ i, (![3, 1, 0] : Fin 3 → ℝ) i) / ((Fintype.card (Fin 3) : ℕ) : ℝ) = _
+    rw [Fin.sum_univ_three, Fintype.card_fin]
+    change ((3 : ℝ) + 1 + 0) / ((3 : ℕ) : ℝ) = 4 / 3
+    norm_num
+  have h_dev (i : Fin 3) : absDev w (fun _ => ()) i = (![5 / 3, 1 / 3, 4 / 3] : Fin 3 → ℝ) i := by
+    change |(![3, 1, 0] : Fin 3 → ℝ) i - blockMean w (fun _ => ()) ()| = _
+    rw [h_mean]
+    fin_cases i
+    · change |(3 : ℝ) - 4 / 3| = 5 / 3
+      norm_num
+    · change |(1 : ℝ) - 4 / 3| = 1 / 3
+      norm_num
+    · change |(0 : ℝ) - 4 / 3| = 4 / 3
+      norm_num
+  have h_inj : Function.Injective (![5 / 3, 1 / 3, 4 / 3] : Fin 3 → ℝ) := by
+    intro i k h
+    fin_cases i <;> fin_cases k <;> first
+      | rfl
+      | (exfalso; revert h; change ¬ (_ : ℝ) = _; norm_num)
+  refine hasDerivAt_zsharp_gradient halfSquareTwice w (fun _ => ()) (1 / 3)
+    (fun i k _ h_ne => ?_) ?_
+  · change absDev (gradient L w) _ k ≠ absDev (gradient L w) _ i
+    rw [h_grad, h_dev, h_dev]
+    exact h_inj.ne h_ne
+  · change ‖percentileFilteredGradient (gradient L w) _ _‖ ≠ 0
+    rw [h_grad]
+    refine fun h => three_ne_zero (α := ℝ) ?_
+    have h_coord := congrArg (fun v : W (Fin 3) => v 0) (norm_eq_zero.mp h)
+    change (3 : ℝ) * (if ⌈(1 / 3 : ℝ) * ((fiber (fun _ : Fin 3 => ()) ()).card : ℝ)⌉₊ ≤
+      (strictlyBelow w (fun _ => ()) 0).card then 1 else 0) = 0 at h_coord
+    rwa [if_pos, mul_one] at h_coord
+    rw [fiber_const, Finset.card_univ, Fintype.card_fin,
+      show (1 / 3 : ℝ) * ((3 : ℕ) : ℝ) = ((1 : ℕ) : ℝ) by norm_num, Nat.ceil_natCast]
+    refine Finset.card_pos.mpr ⟨1, Finset.mem_filter.mpr
+      ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, ?_⟩⟩
+    rw [h_dev, h_dev]
+    change (1 / 3 : ℝ) < 5 / 3
+    norm_num
 
 end LeanSharp.Tests
