@@ -12,7 +12,8 @@ numerical.
 2. **Filtering can help the ascent step by an unbounded factor**, if the gradient is sparse enough. On a small
    real network it was not, and filtering made the ascent step worse (Section 4).
 3. **The paper's code gives ZSharp a much longer ascent step than SAM.** The comparison between them therefore
-   mixes filtering with a larger radius (Section 5).
+   mixes filtering with a larger radius. On a small network the longer step improved accuracy and filtering did
+   not (Section 5).
 4. **Filtering does not cure SAM's known convergence problem.** With minibatches and a fixed radius, ZSharp
    can fail to converge even on quadratics.
 
@@ -146,7 +147,7 @@ down but does not remove. A decaying radius would shrink the bias itself.
 
 ## 4. Numerical checks
 
-The scripts are in [`experiments`](experiments). They need only NumPy and scikit-learn.
+The scripts are in [`experiments`](experiments). They need only NumPy, SciPy and scikit-learn.
 
 **Toy problems agree with the theory** ([`toy.py`](experiments/toy.py)).
 
@@ -195,8 +196,29 @@ Our reimplementation of ResNet-56 has 56 weight tensors and that of ResNet-110 h
 since every layer gets the same length whatever the size of its gradient.
 
 So a difference in accuracy between the two runs of this code need not come from filtering. We do not know
-whether the published results used this version of the code. Two controls would separate the effects: SAM with
-the same per-layer scaling, and SAM with radius $\sqrt k\,\rho$.
+whether the published results used this version of the code.
+
+**On a small network, the step length matters and the filter does not help**
+([`radius.py`](experiments/radius.py)). We trained the digits network of Section 4 on 200 images with plain
+gradient steps, tested it on the other 1,597, and compared SAM and ZSharp at equal total step length. The table
+shows mean test accuracy over 20 seeds, with 95% intervals for the paired difference.
+
+| Step length | SAM | ZSharp | ZSharp − SAM |
+| :--- | ---: | ---: | :--- |
+| $\rho$ | 92.59% | 92.57% | −0.02 (−0.08 to 0.05) |
+| $\sqrt3\,\rho$ | 92.77% | 92.73% | −0.03 (−0.08 to 0.01) |
+| $7.5\,\rho$ | 93.73% | 93.60% | −0.13 (−0.21 to −0.05) |
+
+Without an ascent step, accuracy was 92.50%. Lengthening SAM's step from $\rho$ to $7.5\rho$ added 1.15 points
+(0.94 to 1.36) and helped for every seed.
+
+The setup of the official code, ZSharp with per-layer scaling against ordinary SAM, favours ZSharp by 0.13 points
+(0.02 to 0.23). With per-layer scaling for both, the difference is −0.07 (−0.14 to 0.01). The effect is small here because
+the network has only 3 weight tensors, so the scaling lengthens the step by a factor of 1.7.
+
+The comparisons were fixed before the full run. The intervals are not corrected for the eight comparisons made, so
+the 0.13-point results are borderline. We did not tune $\rho$. This shows that the confound can occur, not that it
+explains the paper's results, which use much larger networks and AdamW.
 
 ## What is not shown
 
@@ -206,7 +228,7 @@ the same per-layer scaling, and SAM with radius $\sqrt k\,\rho$.
 - **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
 - **Heavy-tailed noise.** The stochastic rates assume bounded variance.
 
-Three experiments would help: the two controls of Section 5, the gradient measurement of Section 4 on a network
+Three experiments would help: the comparison of Section 5 and the gradient measurement of Section 4, both on a network
 from the paper, and a comparison of fixed with decaying $\rho$ late in training.
 
 ## Checking the results
