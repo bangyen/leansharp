@@ -25,7 +25,7 @@ Z-Score filtering is implemented via three core operators in `LeanSharp.Core.Fil
 2.  **`hadamard a b`**: Performs element-wise multiplication, used to apply masks to gradient tensors.
 3.  **`filteredGradient g z`**: Returns the product of the gradient and its Z-score mask.
 
-The framework provides proofs for **Mask Contraction** ($\|g_{filt}\| \le \|g\|$) and **Non-emptiness** (the filter preserves at least one component for $z \le 1$).
+The framework provides proofs for **Mask Contraction** ($\|g_{filt}\| \le \|g\|$) and **Non-emptiness** (the filter preserves at least one component for $z \ge 1$).
 
 ## The Alignment Bridge
 
@@ -43,6 +43,13 @@ The `AlignmentCondition` links the geometry of the loss landscape to the behavio
 - **`MinibatchOracle`**: The assumptions on the random fields along the iterates: per-sample smoothness, conditional unbiasedness and bounded conditional variance. Integrability of the iterates is derived, not assumed.
 - **`minibatch_step_descent`**: A pathwise bound that is linear in the noise and its square, so the conditional and expected bounds follow by taking expectations.
 - **`minibatchPotential`**: The suboptimality plus all penalties still to come, a supermartingale that yields almost-sure convergence of the loss.
+
+## What Filtering Costs
+
+`LeanSharp.Theory.FilterCost` compares the filtered ascent step with SAM's.
+
+- **`inner_zsharpAscent`**: A $0/1$ mask satisfies $\langle g, g_\Omega\rangle = \|g_\Omega\|^2$, so the first-order gain is exactly $\rho\|g_\Omega\|$ when the filter keeps something nonzero.
+- **`outlierGradient`**: The worst case, a layer of ones with one small coordinate. The filter ranks by distance from the layer mean and keeps only the small one.
 
 ## Stability Certificates
 

@@ -24,6 +24,8 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 - **Strongly Convex Minibatch Rate**: With $\eta_t = 2/(\mu(t + \gamma))$ and $\gamma \ge \max(2, 8K^2/\mu^2)$, $E\|w_T - w^*\|^2 \le (\gamma\|w_0 - w^*\|^2 + 8\sigma^2/\mu^2)/(T + \gamma) + (2K^2/\mu^2 + 1/2)\rho^2$, the same perturbation floor as in the deterministic theorem ([`minibatch_strongly_convex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/StronglyConvex.lean)).
 - **Alignment**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) condition on descent directions, and conditions under which Z-score filtering preserves it.
 - **Sharpness Bound Comparison**: If the population risk satisfies the filtered sharpness bound ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)), it satisfies the standard SAM one, by the filter's $L_2$ contraction; the filtered bound also integrates to an expected-risk form. The bound itself is a hypothesis, not a proved generalization guarantee.
+- **First-Order Cost of Filtering**: On a $K$-smooth loss, the ZSharp ascent step raises the loss by $\rho\|g_\Omega\|$ up to $K\rho^2/2$, where $g_\Omega \ne 0$ is the filtered gradient, and SAM raises it by at least $\rho(\|g\| - \|g_\Omega\|) - K\rho^2$ more ([`sam_gain_sub_zsharp_gain_ge`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/FilterCost/Ascent.lean)). To first order, filtering never gives a stronger ascent.
+- **Energy Kept by the Filter**: A layer whose gradient has mean zero keeps at least its proportional share of the squared norm ([`kept_energy_ge_of_mean_zero`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/FilterCost/Energy.lean)). Without that condition no bound in $Q_p$ exists: the filter ranks by distance from the mean, so on a layer of ones with one small coordinate it keeps only the small one ([`exists_filtered_norm_le`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/FilterCost/Energy.lean)).
 - **Percentile Filter Sparsity**: The paper's own thresholding rule, formalized by rank counting, retains at most $n - \lceil Q_p n\rceil$ of each layer's $n$ coordinates ([`percentile_mask_sparsity`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Core/PercentileFilters.lean)) — the fixed-fraction guarantee a $z\sigma$ threshold cannot give.
 - **Concentration & Infinite-Width Stability**: Discrete vector concentration (Chebyshev) on Z-score mask coverage, plus infinite-width filtered-norm/mean/std domination under convergent gradient norms — the CLT-substitute program ([`Concentration`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Concentration.lean), [`InfiniteLimit`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/InfiniteLimit.lean)).
 - **Filter Statistical Guarantees**: Zero filter bias on symmetric noise whenever the filtered gradient is integrable: $E[\mathrm{filteredGradient}\ \eta] = E[\mathrm{zFilteredEmpiricalMean}\ \eta] = 0$ for the sample estimator the algorithm uses ([`FilterBias`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/FilterBias.lean)).
@@ -33,6 +35,7 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
+| **When Filtering Helps** | High | The ascent results show what filtering costs, not what it gains. Find a noise model where the filtered minibatch direction is closer to the true gradient than the raw one, or prove that natural models do not give this. |
 | **Convergence Without a Second Moment** | Low | Every stochastic result here assumes bounded variance. Showing convergence under heavy-tailed noise would need a different argument, and the raw descent step may not allow it without clipping. |
 
 ## Scope & Limitations
@@ -61,7 +64,8 @@ follows the algorithm instead: a normalized ascent of length $\rho$, a descent f
 bound on the raw gradient, which is what the descent uses. It also assumes that each minibatch loss is as
 smooth as the full loss, because the ascent step and the descent gradient share a minibatch. The filter
 enters both results only through $\|\varepsilon\| \le \rho$, so they hold equally for SAM and do not
-show an advantage for filtering.
+show an advantage for filtering. The results that do concern the filter give its cost: it weakens the
+first-order ascent. That does not contradict the paper's empirical claim, which is about generalization.
 
 The earlier `z * σ` filters (`zScoreMask`, `zScoreTailMask`, `layerZScoreTailMask`) are retained as library
 API: the Chebyshev coverage and sparsity results are stated over them, and the robustness development —
