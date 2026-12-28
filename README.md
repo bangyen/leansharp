@@ -41,7 +41,7 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
-| **Convergence Without a Second Moment** | Low | Every stochastic result here assumes bounded variance. Showing convergence under heavy-tailed noise would need a different argument, and the raw descent step may not allow it without clipping. |
+| **Rates in a Weaker Moment** | Low | Infinite noise variance rules out every bound on the expected squared gradient norm. A rate for $E\|w_t - w^*\|^p$ with $1 < p < 2$ on strongly convex losses may still hold. Other options are clipped or normalized descent, which change the algorithm. |
 
 ## Scope & Limitations
 
@@ -109,7 +109,9 @@ full KL-divergence PAC-Bayes risk form (with prior/posterior complexity term) or
 require idealized assumptions unmet by deep networks; that material is out of scope.
 
 **Heavy-tailed noise.** The convergence results assume bounded variance, so they do not cover Cauchy or
-$\alpha$-stable noise with $\alpha < 2$. The filter-bias results need symmetry and an integrable filtered
+$\alpha$-stable noise with $\alpha < 2$. The assumption is necessary for bounds on expected squares: with infinite
+variance, one step on a strongly convex loss already has infinite expected squared gradient norm
+([`second_moment_gradient_eq_top`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)). The filter-bias results need symmetry and an integrable filtered
 gradient. That holds for symmetric noise with a finite mean, such as $\alpha$-stable noise with $\alpha > 1$, but
 can fail for Cauchy noise: in one dimension the filter leaves its input unchanged.
 

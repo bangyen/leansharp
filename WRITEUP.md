@@ -226,7 +226,10 @@ explains the paper's results, which use much larger networks and AdamW.
 - **Large networks.** Section 4 covers one small network. Whether gradients in the paper's architectures
   satisfy the conditions of Section 2 is open.
 - **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
-- **Heavy-tailed noise.** The stochastic rates assume bounded variance.
+- **Heavy-tailed noise.** The stochastic rates assume bounded variance. This is necessary for bounds on expected
+  squares: with infinite variance, one step on a strongly convex loss already has infinite expected squared
+  gradient norm ([`second_moment_gradient_eq_top`](LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)). Weaker
+  forms of convergence remain open here.
 
 Three experiments would help: the comparison of Section 5 and the gradient measurement of Section 4, both on a network
 from the paper, and a comparison of fixed with decaying $\rho$ late in training.
