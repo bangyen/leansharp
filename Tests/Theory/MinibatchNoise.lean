@@ -5,7 +5,9 @@ Authors: Bangyen Pham
 -/
 
 import LeanSharp.Examples.QuadraticBowl
+import LeanSharp.Stochastic.Minibatch.Diminishing
 import LeanSharp.Stochastic.Minibatch.Rate
+import Mathlib.Analysis.PSeries
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Uniform
 import Mathlib.Probability.Independence.InfinitePi
@@ -31,6 +33,7 @@ $\nabla L(w) \pm v$, with the sign decided by a fresh fair coin at every step.
 * `coin_iterate_congr`: the iterate depends only on earlier flips.
 * `coin_oracle`: the coin-flip gradient satisfies `MinibatchOracle`.
 * `coin_minibatch_rate`: the rate with every hypothesis discharged.
+* `coin_liminf_gradient`: convergence under the schedules `1/(4(t+1))` and `1/(t+1)`.
 -/
 
 namespace LeanSharp.Tests
@@ -175,5 +178,33 @@ theorem coin_minibatch_rate (v w0 : W2) (ρ Qp : ℝ) (hρ : 0 ≤ ρ) (T : ℕ)
   · refine ⟨0, ?_⟩
     rintro _ ⟨w, rfl⟩
     exact add_nonneg (sq_nonneg _) (sq_nonneg _)
+
+/-- **Fully Instantiated Diminishing Schedule**: with $\eta_t = 1/(4(t+1))$ and
+$\rho_t = 1/(t+1)$, the expected squared gradient norm has limit inferior zero on the
+quadratic bowl despite the persistent coin-flip noise. -/
+theorem coin_liminf_gradient (v w0 : W2) (Qp : ℝ) :
+    Filter.liminf (fun t => 𝔼[fun ω => ‖gradient toyLoss
+      (zsharpMinibatchSequence (coinGradient v) w0 (fun t => 1 / 4 * (1 / ((t : ℝ) + 1)))
+        (fun t => 1 / ((t : ℝ) + 1)) (fun _ => ()) Qp t ω)‖ ^ 2]) Filter.atTop = 0 := by
+  have h_shift (p : ℕ) (hp : 1 < p) : Summable fun t : ℕ => (1 / ((t : ℝ) + 1)) ^ p := by
+    have h_base := (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr hp)
+    simpa only [Nat.cast_add, Nat.cast_one, one_div, inv_pow] using h_base
+  refine minibatch_liminf_gradient (L := toyLossBundled.toSmoothObjective)
+    (coin_oracle v w0 _ _ Qp) (fun t => by positivity) (fun t => by positivity)
+    (fun t => ?_) ⟨0, ?_⟩ ?_ ?_ ?_
+  · change 1 / 4 * (1 / ((t : ℝ) + 1)) * 2 ≤ 1 / 2
+    have h_le : 1 / ((t : ℝ) + 1) ≤ 1 :=
+      (div_le_one (by positivity)).mpr (le_add_of_nonneg_left t.cast_nonneg)
+    linarith
+  · rintro _ ⟨w, rfl⟩
+    exact add_nonneg (sq_nonneg _) (sq_nonneg _)
+  · rw [summable_mul_left_iff (by norm_num)]
+    intro h_sum
+    refine Real.not_summable_one_div_natCast ((summable_nat_add_iff 1).mp ?_)
+    simpa only [Nat.cast_add, Nat.cast_one] using h_sum
+  · refine ((h_shift 2 (by norm_num)).mul_left (1 / 16)).congr fun t => ?_
+    ring
+  · refine ((h_shift 3 (by norm_num)).mul_left (1 / 4)).congr fun t => ?_
+    ring
 
 end LeanSharp.Tests

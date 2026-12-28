@@ -5,6 +5,7 @@ Authors: Bangyen Pham
 -/
 
 import LeanSharp.Stochastic.Minibatch.Descent
+import LeanSharp.Stochastic.Minibatch.Diminishing
 import LeanSharp.Stochastic.Minibatch.Integrability
 import LeanSharp.Stochastic.Minibatch.Rate
 import LeanSharp.Stochastic.Minibatch.Step
