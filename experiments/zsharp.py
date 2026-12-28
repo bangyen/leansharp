@@ -3,13 +3,24 @@
 import numpy as np
 
 
-def zscore_mask(g, layers, qp):
-    """Keep coordinates with at least ceil(qp * n) strictly smaller |deviation| per layer."""
+def _rank_mask(size, qp):
+    below = np.searchsorted(np.sort(size), size, side="left")
+    return below >= np.ceil(qp * len(size) - 1e-9)
+
+
+def zscore_mask(g, layers, qp, pooled=False):
+    """Keep coordinates with at least ceil(qp * n) strictly smaller |deviation| per layer.
+
+    With `pooled`, rank the absolute Z-scores of all layers together instead.
+    """
+    if pooled:
+        z = np.empty(g.shape)
+        for a, b in layers:
+            z[a:b] = (g[a:b] - g[a:b].mean()) / (g[a:b].std() + 1e-12)
+        return _rank_mask(np.abs(z), qp)
     mask = np.zeros(g.shape, dtype=bool)
     for a, b in layers:
-        dev = np.abs(g[a:b] - g[a:b].mean())
-        below = np.searchsorted(np.sort(dev), dev, side="left")
-        mask[a:b] = below >= np.ceil(qp * (b - a) - 1e-9)
+        mask[a:b] = _rank_mask(np.abs(g[a:b] - g[a:b].mean()), qp)
     return mask
 
 
@@ -22,6 +33,6 @@ def sam_direction(g):
     return unit(g)
 
 
-def zsharp_direction(g, layers, qp):
-    kept = g * zscore_mask(g, layers, qp)
+def zsharp_direction(g, layers, qp, pooled=False):
+    kept = g * zscore_mask(g, layers, qp, pooled)
     return unit(kept) if np.any(kept) else unit(g)

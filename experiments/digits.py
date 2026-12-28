@@ -4,6 +4,8 @@ A 64-128-128-10 ReLU network is trained on scikit-learn's digits with cross-entr
 several checkpoints the training-set gradient plays the true gradient `s`. For minibatch
 gradients `g` we report the share of the best first-order gain, `<s, e> / (rho * |s|)`, of
 the SAM step and of the ZSharp step.
+
+Usage: python digits.py [seeds] [pooled]. With `pooled` the cutoff ranks all layers together.
 """
 
 import sys
@@ -52,7 +54,7 @@ def gradient(p, x, y):
 
 
 def run(job):
-    seed, method = job
+    seed, method, pooled = job
     rng = np.random.default_rng(seed)
     data = load_digits()
     order = rng.permutation(len(data.target))
@@ -69,14 +71,14 @@ def run(job):
             top = np.sort(s**2)[::-1]
             acc = np.mean(forward(p, x_test)[-1].argmax(1) == y_test)
             row = {"loss": loss, "acc": acc, "top5": top[: DIM // 20].sum() / top.sum(),
-                   "kept5": np.sum(s[zscore_mask(s, LAYERS, 0.95)] ** 2) / top.sum()}
+                   "kept5": np.sum(s[zscore_mask(s, LAYERS, 0.95, pooled)] ** 2) / top.sum()}
             for size in BATCHES:
                 gains = []
                 for _ in range(100):
                     idx = rng.choice(len(y), size, replace=False)
                     g, _ = gradient(p, x[idx], y[idx])
                     line = [s @ sam_direction(g)]
-                    line += [s @ zsharp_direction(g, LAYERS, q) for q in PERCENTILES]
+                    line += [s @ zsharp_direction(g, LAYERS, q, pooled) for q in PERCENTILES]
                     # Control: keep a random 5% of the coordinates.
                     line.append(s @ unit(g * (rng.random(DIM) < 0.05)))
                     gains.append(np.array(line) / best)
@@ -85,7 +87,7 @@ def run(job):
         idx = rng.choice(len(y), 32, replace=False)
         g, _ = gradient(p, x[idx], y[idx])
         if method == "ZSharp":
-            g, _ = gradient(p + 0.05 * zsharp_direction(g, LAYERS, 0.95), x[idx], y[idx])
+            g, _ = gradient(p + 0.05 * zsharp_direction(g, LAYERS, 0.95, pooled), x[idx], y[idx])
         elif method == "SAM":
             g, _ = gradient(p + 0.05 * sam_direction(g), x[idx], y[idx])
         p = p - 0.1 * g
@@ -104,8 +106,9 @@ def check_gradient():
 if __name__ == "__main__":
     check_gradient()
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 5
+    pooled = "pooled" in sys.argv
     methods = ["SGD", "SAM", "ZSharp"]
-    jobs = [(seed, m) for m in methods for seed in range(seeds)]
+    jobs = [(seed, m, pooled) for m in methods for seed in range(seeds)]
     with ProcessPoolExecutor(5) as pool:
         results = dict(zip(jobs, pool.map(run, jobs)))
     print(f"{DIM} parameters, {seeds} seeds, 100 minibatches per checkpoint")
@@ -115,7 +118,7 @@ if __name__ == "__main__":
         print(" step   loss    acc  top5%  kept |batch    SAM " +
               " ".join(f"Q={q:<4}" for q in PERCENTILES) + "  rand5%   diff (sd)")
         for i, step in enumerate(CHECKPOINTS):
-            rows = [results[seed, m][i] for seed in range(seeds)]
+            rows = [results[seed, m, pooled][i] for seed in range(seeds)]
             head = [np.mean([r[k] for r in rows]) for k in ("loss", "acc", "top5", "kept5")]
             for size in BATCHES:
                 vals = np.array([r[size] for r in rows])

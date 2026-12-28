@@ -45,7 +45,8 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 ## Scope & Limitations
 
-**Fidelity to the paper.** The deterministic update rule `zsharpStep` matches the algorithm of arXiv:2505.02369:
+**Fidelity to the paper.** The deterministic update rule `zsharpStep` follows the algorithm of arXiv:2505.02369, with
+the percentile taken inside each layer:
 `zsharpPerturbation` computes the ascent step from the filtered gradient with the paper's fallback to the
 unfiltered direction; the descent uses the *raw* gradient at the perturbed point, since the paper filters
 step (i) only — "ZSharp keeps steps (ii) and (iii) identical to SAM"; `percentileTailMask` keeps the
@@ -54,7 +55,17 @@ layers; and the threshold is the percentile $Q_p$, not a multiple of $\sigma$. I
 counterpart is `zsharpMinibatchStep`, which reduces to `zsharpStep` when the minibatch gradient is the full
 one.
 
-Two conventions are fixed here that the paper leaves open, and both are worth stating plainly. The paper
+**Per-layer or pooled cutoff.** The paper's equation (3) takes the percentile over the whole vector of Z-scores,
+so layers compete for the kept coordinates. Its [official code](https://github.com/YUNBLAK/Sharpness-Aware-Minimization-with-Z-Score-Gradient-Filtering/blob/52764f8fe1147cd6234c89ab999a7f6c6a1a29eb/main.py)
+takes a separate percentile in each layer, and `percentileTailMask` follows the code. The pooled reading is
+[`pooledTailMask`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Core/PooledFilters.lean). For a single layer the two agree ([`pooledTailMask_const`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Core/PooledFilters.lean)), so
+every single-layer result holds for both. The multi-layer theorems are proved for the per-layer cutoff only.
+
+**Step length.** The official code also rescales each layer's filtered step to length $\rho$ separately. The whole
+step is then about $\sqrt{k}\rho$ long for $k$ weight tensors, while the paper's equation (4), and this project, use total
+length $\rho$. [`WRITEUP.md`](https://github.com/bangyen/leansharp/blob/main/WRITEUP.md) discusses what this means for the paper's comparison with SAM.
+
+Two further conventions are fixed here that the paper leaves open, and both are worth stating plainly. The paper
 does not say which percentile convention it uses, so this formalization takes **nearest-rank** with the
 paper's strict `>`, encoded by rank counting; ties are therefore kept together, and a constant layer
 retains nothing. And the paper's numerical-stability term $\delta = 10^{-8}$ is omitted, since it guards a

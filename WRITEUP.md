@@ -11,7 +11,9 @@ numerical.
    itself is not affected, and a similar theorem holds for it.
 2. **Filtering can help the ascent step by an unbounded factor**, if the gradient is sparse enough. On a small
    real network it was not, and filtering made the ascent step worse (Section 4).
-3. **Filtering does not cure SAM's known convergence problem.** With minibatches and a fixed radius, ZSharp
+3. **The paper's code gives ZSharp a much longer ascent step than SAM.** The comparison between them therefore
+   mixes filtering with a larger radius (Section 5).
+4. **Filtering does not cure SAM's known convergence problem.** With minibatches and a fixed radius, ZSharp
    can fail to converge even on quadratics.
 
 Nothing here proves or refutes the paper's empirical claim, which is about test accuracy.
@@ -26,7 +28,11 @@ w^+ = w - \eta\,\nabla L(w + \varepsilon).$$
 If the filter removes everything, $\varepsilon$ is SAM's step. The descent starts from $w$ and uses the raw
 gradient. In the minibatch version, the same batch supplies both gradients. The Lean definitions are
 [`zsharpStep`](LeanSharp/Theory/Dynamics/Convergence.lean) and
-[`zsharpMinibatchStep`](LeanSharp/Stochastic/Minibatch/Step.lean). We omit the paper's $\delta = 10^{-8}$ and
+[`zsharpMinibatchStep`](LeanSharp/Stochastic/Minibatch/Step.lean).
+
+The paper is ambiguous about the cutoff. Its equation (3) takes the percentile over all layers together, but its
+official code takes one in each layer. Our results use the per-layer cutoff. For a single layer the two agree
+([`pooledTailMask_const`](LeanSharp/Core/PooledFilters.lean)), which covers every example in this note. We omit the paper's $\delta = 10^{-8}$ and
 use the nearest-rank percentile, which the paper leaves unspecified.
 
 ## 1. Theorem 4 fails as stated
@@ -165,7 +171,7 @@ $s$. The table shows the share of the best gain at batch size 32 during SGD trai
 | 3000 | 0.216 | 0.216 | 0.174 |
 
 At $Q_p = 0.95$, SAM's mean gain was also higher at batch sizes 8 and 128 and for networks trained with SAM or
-ZSharp. Milder filtering only approached SAM.
+ZSharp. A cutoff pooled over all layers gives nearly the same numbers. Milder filtering only approached SAM.
 
 **Why.** The largest 5% of the coordinates of $s$ hold about two thirds of its energy. The rest is spread too widely to
 discard. The noise is also heavy-tailed, with 65% to 71% of its energy in its own largest 5% of coordinates, so
@@ -177,6 +183,21 @@ This is one small network on an easy dataset, far from the paper's architectures
 and not generalization: final test accuracy was about 98% for all three methods. If larger networks behave the
 same way, the paper's accuracy gains would need an explanation other than a more accurate ascent step.
 
+## 5. The official code uses a longer step
+
+Equation (4) of the paper scales the whole perturbation to length $\rho$, as SAM does. The
+[official code](https://github.com/YUNBLAK/Sharpness-Aware-Minimization-with-Z-Score-Gradient-Filtering/blob/52764f8fe1147cd6234c89ab999a7f6c6a1a29eb/main.py)
+(`SAM.first_step`, commit `52764f8`) does this only for SAM. With filtering on, it scales the step of *each* weight
+tensor to length $\rho$ separately. With $k$ weight tensors the whole step has length about $\sqrt k\,\rho$.
+
+Our reimplementation of ResNet-56 has 56 weight tensors and that of ResNet-110 has 110. At the paper's $\rho = 0.05$, ZSharp's step would be
+0.37 and 0.52 long, against 0.05 for SAM: 7.5 and 10.5 times as long. Separate scaling also changes the direction,
+since every layer gets the same length whatever the size of its gradient.
+
+So a difference in accuracy between the two runs of this code need not come from filtering. We do not know
+whether the published results used this version of the code. Two controls would separate the effects: SAM with
+the same per-layer scaling, and SAM with radius $\sqrt k\,\rho$.
+
 ## What is not shown
 
 - **Generalization.** We prove no generalization bound for SAM or ZSharp.
@@ -185,8 +206,8 @@ same way, the paper's accuracy gains would need an explanation other than a more
 - **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
 - **Heavy-tailed noise.** The stochastic rates assume bounded variance.
 
-Two experiments would extend Section 4: repeat the gradient measurement on a network from the paper, and compare
-fixed with decaying $\rho$ late in training.
+Three experiments would help: the two controls of Section 5, the gradient measurement of Section 4 on a network
+from the paper, and a comparison of fixed with decaying $\rho$ late in training.
 
 ## Checking the results
 

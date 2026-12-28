@@ -12,6 +12,7 @@ import LeanSharp.Core.Models
 import LeanSharp.Core.Objective
 import LeanSharp.Core.PercentileFilters
 import LeanSharp.Core.Perturbation
+import LeanSharp.Core.PooledFilters
 import LeanSharp.Core.Stats
 import LeanSharp.Core.StatsBounds
 import LeanSharp.Core.TailFilters
