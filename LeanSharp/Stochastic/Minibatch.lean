@@ -1,0 +1,17 @@
+/-
+Copyright (c) 2026 Bangyen Pham. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bangyen Pham
+-/
+
+import LeanSharp.Stochastic.Minibatch.Descent
+import LeanSharp.Stochastic.Minibatch.Integrability
+import LeanSharp.Stochastic.Minibatch.Rate
+import LeanSharp.Stochastic.Minibatch.Step
+
+/-!
+# Minibatch ZSharp Aggregator
+
+This module exists to gather the stochastic theory of the paper's own update, in which
+the filter acts on the ascent step only.
+-/

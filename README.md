@@ -18,7 +18,8 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 ## Results
 
 - **Convergence to an $O(\rho)$ Neighbourhood**: For a smooth, strongly convex loss and $\eta_t L^2 \le \mu/4$, the SAM-ZSharp iterates satisfy $\|w_T - w^*\|^2 \le \prod_t (1 - \eta_t\mu)\,\|w_0 - w^*\|^2 + (2L^2/\mu^2 + 1/2)\rho^2$ ([`zsharp_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/Convergence.lean)). No alignment assumption is needed, and the tests instantiate it on two concrete losses. For $\rho > 0$ the pointwise alignment condition that would give exact convergence is unsatisfiable ([`not_forall_alignment_of_pos_radius`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/AlignmentObstruction.lean)).
-- **Conditional Stochastic Rates**: $O(1/T)$ from an assumed per-step contraction, and $O(1/\sqrt{T})$ for non-convex objectives from an assumed descent envelope. Both concern `stochasticZSharpStep`, which is not the paper's update (see [Scope & Limitations](#scope--limitations)).
+- **Minibatch Non-Convex Rate**: For the paper's stochastic update (filtered ascent, raw descent, one minibatch for both) on a $K$-smooth loss with $\eta K \le 1/2$, the average of $E\|\nabla L(w_t)\|^2$ over $T$ steps is at most $4(L(w_0) - \inf L)/(\eta T) + 4K\eta\sigma^2 + 6K^2\rho^2$ ([`minibatch_nonconvex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/Rate.lean)). The one-step descent is derived from conditional unbiasedness, bounded variance and per-sample smoothness ([`minibatch_conditional_descent`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/Descent.lean)), and the tests instantiate the rate with independent coin-flip noise.
+- **Conditional Stochastic Rates**: $O(1/T)$ from an assumed per-step contraction, and $O(1/\sqrt{T})$ for non-convex objectives from an assumed descent envelope. Both concern the older `stochasticZSharpStep`, which is not the paper's update (see [Scope & Limitations](#scope--limitations)).
 - **Unified Alignment Framework**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) bridge linking deterministic gradient geometry to stochastic Z-score filtering.
 - **Sharpness Bound Comparison**: If the population risk satisfies the filtered sharpness bound ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)), it satisfies the standard SAM one, by the filter's $L_2$ contraction; the filtered bound also integrates to an expected-risk form. The bound itself is a hypothesis, not a proved generalization guarantee.
 - **Supermartingale Convergence**: Almost-sure convergence of the objective when it is assumed to be an $L^1$-bounded supermartingale ([`zsharp_heavy_tail_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Convergence/HeavyTail.lean)). The statement also carries Cauchy or $\alpha$-stable tail hypotheses, but the proof does not use them.
@@ -32,10 +33,9 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 | Task | Priority | Details |
 | :--- | :--- | :--- |
-| **Paper-Faithful Stochastic Step** | High | `stochasticZSharpStep` filters the descent gradient with the $z\sigma$ inlier mask. The paper filters only the ascent step, by percentile, and descends along the raw gradient. Define that step and restate the stochastic results over it. |
-| **Derive the Descent Envelope** | High | Prove `SAMDescentEnvelope` from unbiasedness and bounded variance instead of assuming it. Mathlib's pull-out lemmas (`condExp_mul_of_stronglyMeasurable_left`, `condExp_bilin_of_stronglyMeasurable_left`) provide the conditional-expectation step. This is the route to the paper's Theorem 4. |
+| **Diminishing Schedules** | Medium | `minibatch_sum_descent` already allows arbitrary schedules $\eta_t$, $\rho_t$. Derive the analogue of the paper's Corollary 5 from it: $\liminf E\|\nabla L(w_t)\|^2 = 0$ when $\sum\eta_t = \infty$, $\sum\eta_t^2 < \infty$ and $\sum\eta_t\rho_t^2 < \infty$. |
+| **Retire the Old Stochastic Step** | Medium | The results over `stochasticZSharpStep` are conditional and concern a different algorithm. Port what is worth keeping to `zsharpMinibatchStep` and remove the rest. |
 | **Use the Heavy-Tail Oracle** | Medium | `zsharp_heavy_tail_convergence` assumes the supermartingale property and ignores its tail bound. Either derive the former from the latter or drop the oracle from the statement. |
-| **Concrete Stochastic Instantiation** | Medium | No concrete random noise satisfies the full hypothesis stack of a stochastic descent or rate theorem. Mathlib's `ProbabilityTheory.uniformOn` gives the finite uniform measure needed for a two-point noise on the quadratic bowl. |
 | **Unbounded Heavy-Tailed Witness** | Low | The $\alpha$-stable and Cauchy oracles are only instantiated with constant noise. Mathlib's `paretoMeasure` is a candidate for a genuinely polynomial-tailed one. |
 
 ## Scope & Limitations
@@ -45,9 +45,10 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 unfiltered direction; the descent uses the *raw* gradient at the perturbed point, since the paper filters
 step (i) only — "ZSharp keeps steps (ii) and (iii) identical to SAM"; `percentileTailMask` keeps the
 largest absolute Z-scores; statistics are per layer, via a partition `π : ι → Λ` whose fibers are the
-layers; and the threshold is the percentile $Q_p$, not a multiple of $\sigma$. The stochastic development does
-not match yet: `stochasticZSharpStep` filters the descent gradient with the inlier `zScoreMask`, so the
-stochastic rates are about a different algorithm.
+layers; and the threshold is the percentile $Q_p$, not a multiple of $\sigma$. Its stochastic
+counterpart is `zsharpMinibatchStep`, which reduces to `zsharpStep` when the minibatch gradient is the full
+one. The older `stochasticZSharpStep` is a different algorithm: it filters the descent gradient with the
+inlier `zScoreMask`.
 
 Two conventions are fixed here that the paper leaves open, and both are worth stating plainly. The paper
 does not say which percentile convention it uses, so this formalization takes **nearest-rank** with the
@@ -57,8 +58,14 @@ floating-point division that cannot underflow over $\mathbb{R}$.
 
 What this does *not* mean is that the paper's theorems are verified. The convergence results here remain
 the ones described below — `zsharp_convergence` is geometric convergence to an $O(\rho)$ neighbourhood
-under strong convexity, and the $O(1/\sqrt{T})$ rate is conditional on `SAMDescentEnvelope`. Neither is the
-paper's Theorem 4.
+under strong convexity, and `minibatch_nonconvex_rate` is a non-convex rate with the shape of the paper's
+Theorem 4 but not its statement. The paper's theorem analyses an unnormalized ascent $r\,g$, takes the
+descent from the perturbed point, and bounds only the variance of the *filtered* gradient. The result here
+follows the algorithm instead: a normalized ascent of length $\rho$, a descent from $w_t$, and a variance
+bound on the raw gradient, which is what the descent uses. It also assumes that each minibatch loss is as
+smooth as the full loss, because the ascent step and the descent gradient share a minibatch. The filter
+enters both results only through $\|\varepsilon\| \le \rho$, so they hold equally for SAM and do not
+show an advantage for filtering.
 
 The earlier `z * σ` filters (`zScoreMask`, `zScoreTailMask`, `layerZScoreTailMask`) are retained as library
 API: the Chebyshev coverage and sparsity results are stated over them, and the robustness development —
@@ -79,14 +86,10 @@ distributional consequences of an assumed **sharpness** bound (`ZSharpPacBayesBo
 full KL-divergence PAC-Bayes risk form (with prior/posterior complexity term) or convergence results that
 require idealized assumptions unmet by deep networks; that material is out of scope.
 
-**Conditional SAM rate.** The $O(1/\sqrt{T})$ non-convex rate (`sam_nonconvex_rate_complete`) holds
-conditional on the `SAMDescentEnvelope` premise. Two supporting results are formalized —
-`zsharp_envelope_of_pointwise_descent` (the conditional-expectation/measurability bridge) and
-`sam_stochastic_descent_step_effective` (the one-step bound in quarter-gradient effective-variance form) —
-but deriving the envelope itself for the filtered sequence requires re-deriving the one-step descent under
-conditional expectation. Mathlib's pull-out lemmas supply the central step, conditional expectation commuting
-with multiplication by a filtration-measurable factor, but the derivation has not been carried out here, so
-the rate is stated conditionally.
+**Conditional SAM rate.** `sam_nonconvex_rate_complete` concerns `stochasticZSharpStep` and holds conditional
+on the `SAMDescentEnvelope` premise, which is not derived for that step. `minibatch_nonconvex_rate` needs no
+such premise. Its $6K^2\rho^2$ floor does not decay with $T$, whereas the assumed envelope makes the
+perturbation penalty decay like $1/\sqrt{T}$.
 
 **Heavy-tail oracles.** The `AlphaStableProbabilityOracle`/`CauchyProbabilityOracle` predicates are
 polynomial-tail *upper bounds* (`ℙ[‖ξ‖ ≥ r] ≤ C/r^α`), and any bounded noise satisfies them. The heavy-tail

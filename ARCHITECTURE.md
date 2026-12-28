@@ -36,6 +36,14 @@ The `AlignmentCondition` links the deterministic geometry of the loss landscape 
 - **`alignment_filtered_gradient`**: A core theorem proving that Z-score filtering preserves alignment under specific signal-noise conditions.
 - **`not_forall_alignment_of_pos_radius`**: For $\rho > 0$, `AlignmentCondition` cannot hold along the ZSharp update at every point of a smooth strongly convex loss. `zsharp_convergence` therefore does not assume it and proves convergence to an $O(\rho)$ neighbourhood instead.
 
+## The Minibatch Step
+
+`LeanSharp.Stochastic.Minibatch` holds the stochastic theory of the paper's update.
+
+- **`zsharpMinibatchStep G w`**: One update from a minibatch gradient field `G : W ι → W ι`, evaluated at `w` for the filtered ascent and at the perturbed point for the raw descent.
+- **`MinibatchOracle`**: The assumptions on the random fields along the iterates: per-sample smoothness, conditional unbiasedness and bounded conditional variance. Integrability of the iterates is derived, not assumed.
+- **`minibatch_step_descent`**: A pathwise bound that is linear in the noise and its square, so the conditional and expected bounds follow by taking expectations.
+
 ## Stability Certificates
 
 To support Hessian-based analysis, LeanSharp enforces regularity constraints through `StabilityCertificate`.

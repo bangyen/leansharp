@@ -19,12 +19,16 @@ here are already total.
 ## Main definitions
 
 * `zsharpPerturbation`: the paper's ascent step.
+* `zsharpAscent`: the same step as a function of the gradient vector, so that it can be
+  driven by a stochastic gradient.
 
 ## Main theorems
 
 * `norm_zsharpPerturbation_le`: the ascent step stays in the radius-$\rho$ ball.
 * `zsharpPerturbation_eq_samPerturbation_of_filtered_zero`: the fallback degenerates
   to the ordinary SAM perturbation.
+* `norm_zsharpAscent_le`: the vector-driven ascent step stays in the same ball.
+* `zsharpPerturbation_eq_zsharpAscent`: the two ascent steps agree on the true gradient.
 -/
 
 namespace LeanSharp
@@ -62,5 +66,26 @@ lemma zsharpPerturbation_eq_samPerturbation_of_filtered_zero (L : W ι → ℝ) 
     (h_zero : ‖percentileFilteredGradient (gradient L w) π Qp‖ = 0) :
     zsharpPerturbation L w π ρ Qp = samPerturbation L w ρ := by
   simp only [zsharpPerturbation, h_zero, ite_true]
+
+/-- The ZSharp ascent step computed from an arbitrary gradient vector `g`. In training `g`
+is a minibatch gradient; at the true gradient this is `zsharpPerturbation`. -/
+noncomputable def zsharpAscent (g : W ι) (π : ι → Λ) (ρ Qp : ℝ) : W ι :=
+  let g_f := percentileFilteredGradient g π Qp
+  if ‖g_f‖ = 0 then (if ‖g‖ = 0 then 0 else (ρ / ‖g‖) • g) else (ρ / ‖g_f‖) • g_f
+
+/-- **Ascent Bridge**: `zsharpPerturbation` is `zsharpAscent` at the true gradient. -/
+lemma zsharpPerturbation_eq_zsharpAscent (L : W ι → ℝ) (w : W ι) (π : ι → Λ) (ρ Qp : ℝ) :
+    zsharpPerturbation L w π ρ Qp = zsharpAscent (gradient L w) π ρ Qp := rfl
+
+/-- **Ascent Radius**: the vector-driven ascent step stays inside the radius-`ρ` ball. -/
+lemma norm_zsharpAscent_le (g : W ι) (π : ι → Λ) (ρ Qp : ℝ) (hρ : 0 ≤ ρ) :
+    ‖zsharpAscent g π ρ Qp‖ ≤ ρ := by
+  have h_scaled (v : W ι) (hv : ‖v‖ ≠ 0) : ‖(ρ / ‖v‖) • v‖ ≤ ρ := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity), div_mul_cancel₀ _ hv]
+  simp only [zsharpAscent]
+  split_ifs with h_filtered h_grad
+  · rwa [norm_zero]
+  · exact h_scaled g h_grad
+  · exact h_scaled _ h_filtered
 
 end LeanSharp
