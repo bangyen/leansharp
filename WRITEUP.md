@@ -238,10 +238,10 @@ $1 < p \le 2$, then $E\|w_T - w^*\|^p$ decreases at the rate $T^{-(p-1)}$ to a f
 ([`moment_strongly_convex_rate`](LeanSharp/Stochastic/Minibatch/MomentRate.lean)). The rate is not new for plain SGD.
 Wang et al. come arbitrarily close to it under a stronger condition on the Hessian
 ([arXiv:2102.10346](https://arxiv.org/abs/2102.10346)). Fatkhullin, Hübler and Lan prove it when the stochastic gradients
-themselves have bounded $p$-th moments ([arXiv:2508.04860](https://arxiv.org/abs/2508.04860)), and Liu proves it for smooth
+themselves have bounded $p$-th moments, with an extra factor of $\log T$ at $p = 2$ ([arXiv:2508.04860](https://arxiv.org/abs/2508.04860)), and Liu proves it for smooth
 losses under a bound on the noise alone (Theorem 3.2 of the paper above). We add the filtered ascent step, the floor
 in $\rho$ and the formal proof. The closest work on sharpness-aware methods we found treats a method based on Muon
-on nonconvex losses, and also finds a floor set by $\rho$ ([arXiv:2610.32465](https://arxiv.org/abs/2610.32465)).
+on nonconvex losses, with a remark on SAM with normalized momentum SGD, and also finds a floor set by $\rho$ ([arXiv:2610.32465](https://arxiv.org/abs/2610.32465)).
 
 Three experiments would help: the comparison of Section 5 and the gradient measurement of Section 4, both on a network
 from the paper, and a comparison of fixed with decaying $\rho$ late in training.
