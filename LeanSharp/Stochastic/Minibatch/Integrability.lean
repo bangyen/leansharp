@@ -17,9 +17,10 @@ integrable, and smoothness then controls the loss and its gradient.
 
 * `norm_gradient_le_affine`: a smooth gradient grows at most linearly.
 * `abs_smooth_le_quadratic`: a smooth loss grows at most quadratically.
-* `memLp_gradient_comp`, `integrable_smooth_comp`: the gradient and the loss along a
-  square-integrable process are square integrable and integrable respectively.
+* `memLp_gradient_comp`: the gradient along a process in $L^r$ is in $L^r$.
+* `integrable_smooth_comp`: the loss along a square-integrable process is integrable.
 * `integrable_inner_of_memLp`: inner products of square-integrable vectors are integrable.
+* `memLp_iterate_of_noise`: noise in $L^r$ keeps every iterate in $L^r$.
 * `memLp_iterate` (on `MinibatchOracle`): every iterate is square integrable.
 -/
 
@@ -59,12 +60,11 @@ lemma abs_smooth_le_quadratic (L : SmoothObjective ι) (w : W ι) :
 
 variable {Ω : Type*} [MeasureSpace Ω] [IsProbabilityMeasure (volume : Measure Ω)]
 
-/-- The gradient of a smooth loss along a square-integrable process is square
-integrable. -/
-lemma memLp_gradient_comp (L : SmoothObjective ι) {f : Ω → W ι} (hf : MemLp f 2 ℙ) :
-    MemLp (fun ω => gradient L.toFun (f ω)) 2 ℙ := by
-  have h_lin : MemLp (fun ω => (L.smoothness : ℝ) * ‖f ω‖) 2 ℙ := hf.norm.const_mul _
-  have h_const : MemLp (fun _ : Ω => ‖gradient L.toFun 0‖) 2 ℙ := memLp_const _
+/-- The gradient of a smooth loss along a process in $L^r$ is in $L^r$. -/
+lemma memLp_gradient_comp (L : SmoothObjective ι) {r : ENNReal} {f : Ω → W ι}
+    (hf : MemLp f r ℙ) : MemLp (fun ω => gradient L.toFun (f ω)) r ℙ := by
+  have h_lin : MemLp (fun ω => (L.smoothness : ℝ) * ‖f ω‖) r ℙ := hf.norm.const_mul _
+  have h_const : MemLp (fun _ : Ω => ‖gradient L.toFun 0‖) r ℙ := memLp_const _
   exact (h_const.add h_lin).mono'
     (L.lipschitz.continuous.comp_aestronglyMeasurable hf.aestronglyMeasurable)
     (Filter.Eventually.of_forall fun ω => norm_gradient_le_affine L (f ω))
@@ -93,27 +93,31 @@ variable {L : SmoothObjective ι} {G : ℕ → Ω → W ι → W ι} {w0 : W ι}
 variable {π : ι → Λ} {Qp σsq : ℝ}
 variable {ℱ : Filtration ℕ ‹MeasureSpace Ω›.toMeasurableSpace}
 
-/-- **Square-Integrable Iterates**: by induction from the deterministic start. -/
-theorem MinibatchOracle.memLp_iterate
-    (h : MinibatchOracle L G (zsharpMinibatchSequence G w0 η ρ π Qp) ℱ σsq)
+/-- **Integrable Iterates**: noise in $L^r$ keeps every iterate in $L^r$, by induction from
+the deterministic start. -/
+theorem memLp_iterate_of_noise {r : ENNReal}
+    (h_lip : ∀ t ω, LipschitzWith L.smoothness (G t ω))
+    (h_adapted : ∀ t, StronglyMeasurable[ℱ t] (zsharpMinibatchSequence G w0 η ρ π Qp t))
+    (h_noise : ∀ t, MemLp
+      (minibatchNoise L.toFun G (zsharpMinibatchSequence G w0 η ρ π Qp) t) r ℙ)
     (hρ : ∀ t, 0 ≤ ρ t) (t : ℕ) :
-    MemLp (zsharpMinibatchSequence G w0 η ρ π Qp t) 2 ℙ := by
+    MemLp (zsharpMinibatchSequence G w0 η ρ π Qp t) r ℙ := by
   induction t with
   | zero => exact memLp_const w0
   | succ t ih =>
     set w := zsharpMinibatchSequence G w0 η ρ π Qp with hw
-    have h_rad_mem : MemLp (fun _ : Ω => (L.smoothness : ℝ) * ρ t) 2 ℙ := memLp_const _
+    have h_rad_mem : MemLp (fun _ : Ω => (L.smoothness : ℝ) * ρ t) r ℙ := memLp_const _
     have h_step_mem : MemLp (fun ω => |η t| * (‖minibatchNoise L.toFun G w t ω‖ +
-        ‖gradient L.toFun (w t ω)‖ + (L.smoothness : ℝ) * ρ t)) 2 ℙ :=
-      (((h.noise_memLp t).norm.add (memLp_gradient_comp L ih).norm).add h_rad_mem).const_mul _
+        ‖gradient L.toFun (w t ω)‖ + (L.smoothness : ℝ) * ρ t)) r ℙ :=
+      (((h_noise t).norm.add (memLp_gradient_comp L ih).norm).add h_rad_mem).const_mul _
     have h_dom := ih.norm.add h_step_mem
-    refine h_dom.mono' ((h.adapted (t + 1)).mono (ℱ.le _)).aestronglyMeasurable
+    refine h_dom.mono' ((h_adapted (t + 1)).mono (ℱ.le _)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω => ?_)
     have h_step : w (t + 1) ω =
         w t ω - η t • G t ω (w t ω + zsharpAscent (G t ω (w t ω)) π (ρ t) Qp) := rfl
-    have h_lip := (h.sample_lipschitz t ω).norm_sub_le
+    have h_pert := (h_lip t ω).norm_sub_le
       (w t ω + zsharpAscent (G t ω (w t ω)) π (ρ t) Qp) (w t ω)
-    rw [add_sub_cancel_left] at h_lip
+    rw [add_sub_cancel_left] at h_pert
     have h_rad := mul_le_mul_of_nonneg_left
       (norm_zsharpAscent_le (G t ω (w t ω)) π (ρ t) Qp (hρ t)) L.smoothness.coe_nonneg
     have h_split := norm_add₃_le (a := minibatchNoise L.toFun G w t ω)
@@ -124,5 +128,12 @@ theorem MinibatchOracle.memLp_iterate
     refine (norm_sub_le _ _).trans (add_le_add_right ?_ _)
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
+
+/-- **Square-Integrable Iterates** under a `MinibatchOracle`. -/
+theorem MinibatchOracle.memLp_iterate
+    (h : MinibatchOracle L G (zsharpMinibatchSequence G w0 η ρ π Qp) ℱ σsq)
+    (hρ : ∀ t, 0 ≤ ρ t) (t : ℕ) :
+    MemLp (zsharpMinibatchSequence G w0 η ρ π Qp t) 2 ℙ :=
+  memLp_iterate_of_noise h.sample_lipschitz h.adapted h.noise_memLp hρ t
 
 end LeanSharp

@@ -226,10 +226,13 @@ explains the paper's results, which use much larger networks and AdamW.
 - **Large networks.** Section 4 covers one small network. Whether gradients in the paper's architectures
   satisfy the conditions of Section 2 is open.
 - **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
-- **Heavy-tailed noise.** The stochastic rates assume bounded variance. This is necessary for bounds on expected
-  squares: with infinite variance, one step on a strongly convex loss already has infinite expected squared
-  gradient norm ([`second_moment_gradient_eq_top`](LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)). Weaker
-  forms of convergence remain open here.
+- **Heavy-tailed noise on general smooth losses.** The nonconvex rate assumes bounded variance. This is necessary
+  for bounds on expected squares: with infinite variance, one step on a strongly convex loss already has infinite expected squared
+  gradient norm ([`second_moment_gradient_eq_top`](LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)).
+  On strongly convex losses a finite $p$-th moment with $1 < p \le 2$ still gives the rate $T^{-(p-1)}$ for
+  $E\|w_T - w^*\|^p$, without clipping
+  ([`moment_strongly_convex_rate`](LeanSharp/Stochastic/Minibatch/MomentRate.lean)). We have no such result for
+  general smooth losses.
 
 Three experiments would help: the comparison of Section 5 and the gradient measurement of Section 4, both on a network
 from the paper, and a comparison of fixed with decaying $\rho$ late in training.
