@@ -13,18 +13,22 @@ import LeanSharp.Theory.SparseSignal.Recovery
 module shows that this is how ZSharp behaves and not a weakness of the proof. The optimum
 is the only fixed point of the update on a strongly convex loss, but on the simplest
 quadratic a constant learning rate has a cycle of length two at distance
-$\eta\rho/(2 - \eta)$ from it. The filter is active along the cycle.
+$\eta\rho/(2 - \eta)$ from it. The filter removes only a zero
+coordinate along the cycle; `FilteredCycle` treats a filter that changes every step.
 
 ## Main definitions
 
 * `halfSquare`: the loss $\|w\|^2/2$ as a strongly convex objective.
 * `cycleDirection`: the direction $(1, -1, 0)$ of the cycle.
+* `cycleAxis`: the direction $(0, 0, 1)$ orthogonal to it.
 
 ## Main theorems
 
 * `zsharpStep_eq_self_iff`: the only fixed point is the optimum.
 * `gradient_halfSquare`: the gradient of `halfSquare` at `w` is `w`.
+* `filtered_cycleDirection_add`: the filter removes a small third coordinate.
 * `filtered_cycleDirection`: the filter keeps multiples of the direction unchanged.
+* `norm_cycleDirection`: the direction has norm $\sqrt2$.
 * `zsharpStep_cycleDirection`: the update acts on those multiples by a scalar.
 * `exists_zsharp_two_cycle`: the iterates stay at distance $\eta\rho/(2 - \eta)$ forever.
 -/
@@ -111,28 +115,35 @@ noncomputable def halfSquare (ι : Type*) [Fintype ι] : StronglyConvexObjective
 /-- The direction $(1, -1, 0)$. -/
 noncomputable def cycleDirection : W (Fin 3) := WithLp.toLp 2 ![1, -1, 0]
 
-/-- At $Q_p = 1/3$ the filter discards only the zero coordinate, so it leaves every
-nonzero multiple of `cycleDirection` unchanged. -/
-theorem filtered_cycleDirection {c : ℝ} (hc : c ≠ 0) :
-    percentileFilteredGradient (c • cycleDirection) (fun _ => ()) (1 / 3) =
+/-- The third coordinate axis $(0, 0, 1)$, orthogonal to `cycleDirection`. -/
+noncomputable def cycleAxis : W (Fin 3) := WithLp.toLp 2 ![0, 0, 1]
+
+/-- At $Q_p = 1/3$ the filter discards the third coordinate of $(c, -c, b)$ when `b` is
+small compared with `c`. -/
+theorem filtered_cycleDirection_add {b c : ℝ} (hb : 4 * |b| < |c|) :
+    percentileFilteredGradient (c • cycleDirection + b • cycleAxis) (fun _ => ()) (1 / 3) =
       c • cycleDirection := by
+  have hc : c ≠ 0 := abs_pos.mp (lt_of_le_of_lt (by positivity) hb)
   have h_mean : blockMean (c • cycleDirection) (fun _ => ()) () = 0 := by
     rw [blockMean_const, vectorMean]
     change (∑ i, c * (![1, -1, 0] : Fin 3 → ℝ) i) / _ = 0
     rw [Fin.sum_univ_three]
     change (c * 1 + c * (-1) + c * 0) / _ = 0
     rw [show c * 1 + c * (-1) + c * 0 = (0 : ℝ) by ring, zero_div]
-  have h_filter := filter_recovers_support (c • cycleDirection) 0 (fun _ => ()) (1 / 3)
-    ({0, 1} : Finset (Fin 3)) (τ := 0) (fun j hj => ?_) (fun i => ?_) (fun i hi => ?_)
-    (fun i => ?_)
-  · rw [add_zero] at h_filter
-    rw [h_filter]
+  have h_filter := filter_recovers_support (c • cycleDirection) (b • cycleAxis) (fun _ => ())
+    (1 / 3) ({0, 1} : Finset (Fin 3)) (τ := |b|) (fun j hj => ?_) (fun i => ?_)
+    (fun i hi => ?_) (fun i => ?_)
+  · rw [h_filter]
     ext i
-    change c * (![1, -1, 0] : Fin 3 → ℝ) i * (if i ∈ ({0, 1} : Finset (Fin 3)) then 1 else 0) =
-      c * (![1, -1, 0] : Fin 3 → ℝ) i
+    change (c * (![1, -1, 0] : Fin 3 → ℝ) i + b * (![0, 0, 1] : Fin 3 → ℝ) i) *
+      (if i ∈ ({0, 1} : Finset (Fin 3)) then 1 else 0) = c * (![1, -1, 0] : Fin 3 → ℝ) i
     fin_cases i
     · rw [if_pos (by decide), mul_one]
+      change c * 1 + b * 0 = c * 1
+      ring
     · rw [if_pos (by decide), mul_one]
+      change c * (-1) + b * 0 = c * (-1)
+      ring
     · rw [if_neg (by decide), mul_zero]
       exact (mul_zero c).symm
   · change c * (![1, -1, 0] : Fin 3 → ℝ) j = 0
@@ -140,19 +151,33 @@ theorem filtered_cycleDirection {c : ℝ} (hc : c ≠ 0) :
     · exact absurd (by decide) hj
     · exact absurd (by decide) hj
     · exact mul_zero c
-  · exact abs_zero.le
-  · rw [h_mean, abs_zero, mul_zero, mul_zero, add_zero]
-    change 0 < |c * (![1, -1, 0] : Fin 3 → ℝ) i|
-    refine abs_pos.mpr (mul_ne_zero hc ?_)
+  · change |b * (![0, 0, 1] : Fin 3 → ℝ) i| ≤ |b|
     fin_cases i
-    · exact one_ne_zero
-    · exact neg_ne_zero.mpr one_ne_zero
+    · exact (abs_eq_zero.mpr (mul_zero b)).trans_le (abs_nonneg b)
+    · exact (abs_eq_zero.mpr (mul_zero b)).trans_le (abs_nonneg b)
+    · exact (congrArg abs (mul_one b)).le
+  · rw [h_mean, abs_zero, mul_zero, add_zero]
+    change 4 * |b| < |c * (![1, -1, 0] : Fin 3 → ℝ) i|
+    fin_cases i
+    · exact hb.trans_eq (congrArg abs (mul_one c).symm)
+    · change 4 * |b| < |c * (-1)|
+      rwa [mul_neg_one, abs_neg]
     · exact absurd hi (by decide)
   · rw [fiber_const, Finset.card_univ, Fintype.card_fin,
       show (1 / 3 : ℝ) * ((3 : ℕ) : ℝ) = ((1 : ℕ) : ℝ) by norm_num, Nat.ceil_natCast]
     decide
 
-private lemma norm_cycleDirection : ‖cycleDirection‖ = √2 := by
+/-- At $Q_p = 1/3$ the filter discards only the zero coordinate, so it leaves every
+nonzero multiple of `cycleDirection` unchanged. -/
+theorem filtered_cycleDirection {c : ℝ} (hc : c ≠ 0) :
+    percentileFilteredGradient (c • cycleDirection) (fun _ => ()) (1 / 3) =
+      c • cycleDirection := by
+  have h := filtered_cycleDirection_add (b := 0) (c := c)
+    (by rw [abs_zero, mul_zero]; exact abs_pos.mpr hc)
+  rwa [zero_smul, add_zero] at h
+
+/-- The direction of the cycle has norm $\sqrt2$. -/
+theorem norm_cycleDirection : ‖cycleDirection‖ = √2 := by
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
   congr 1
   change ‖(1 : ℝ)‖ ^ 2 + ‖(-1 : ℝ)‖ ^ 2 + ‖(0 : ℝ)‖ ^ 2 = 2

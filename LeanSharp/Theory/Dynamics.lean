@@ -6,6 +6,7 @@ Authors: Bangyen Pham
 
 import LeanSharp.Theory.Dynamics.AlignmentObstruction
 import LeanSharp.Theory.Dynamics.Convergence
+import LeanSharp.Theory.Dynamics.FilteredCycle
 import LeanSharp.Theory.Dynamics.FloorNecessity
 import LeanSharp.Theory.Dynamics.Generalization
 import LeanSharp.Theory.Dynamics.HalfPointStep

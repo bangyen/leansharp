@@ -16,7 +16,8 @@ and 5 are numerical, and Section 5 also relies on our reading of the paper's cod
    mixes filtering with a larger radius. We do not know whether the published numbers came from it. On a small
    network the longer step improved accuracy and filtering did not (Section 5).
 4. **Filtering does not cure SAM's known convergence problem.** With minibatches and a fixed radius, ZSharp
-   can fail to converge even on quadratics, because there are starting points where it takes the same steps as SAM.
+   can fail to converge even on quadratics. In full-batch training this happens even while the filter changes every
+   ascent step.
 
 Nothing here proves or refutes the paper's empirical claim, which is about test accuracy.
 
@@ -147,15 +148,18 @@ ZSharp inherits the problem.
 | Setting | Result for ZSharp | Theorem |
 | :--- | :--- | :--- |
 | Full batch, constant $0 < \eta < 2$, $\Vert w\Vert^2/2$ on $\mathbb{R}^3$ | Some runs stay at distance $\eta\rho/(2-\eta)$ from the optimum forever | [`exists_zsharp_two_cycle`](LeanSharp/Theory/Dynamics/FloorNecessity.lean) |
+| The same with $\eta \ne 1$, and a filter that changes every ascent step | Some runs never come closer to the optimum than $\eta\rho/(2-\eta)$ | [`exists_filtered_nonconvergence`](LeanSharp/Theory/Dynamics/FilteredCycle.lean) |
 | Full batch, strongly convex quadratic, fixed $\rho$, small $\eta_t \to 0$ with $\sum\eta_t = \infty$ | Converges to the optimum | [`zsharp_tendsto_quadratic`](LeanSharp/Theory/Dynamics/SharperFloor.lean) |
 | Full batch, strongly convex, $\rho_t \to 0$, small $\eta_t$ with $\sum\eta_t = \infty$ | Converges to the optimum | [`zsharp_tendsto_of_vanishing_radius`](LeanSharp/Theory/Dynamics/VanishingRadius.lean) |
 | Minibatch, the two samples below, start on the line through $d$, fixed $\rho > 0$, any $\eta_t \ge 0$ with $\sum\eta_t = \infty$ | Mean squared distance to the optimum does not tend to zero | [`not_tendsto_minibatch_fixed_radius`](LeanSharp/Stochastic/Minibatch/FloorNecessity.lean) |
 
 Here $\eta_t$ is small if $\eta_t K^2 \le \mu/4$ and $\eta_t\mu \le 2$, for a $K$-smooth and $\mu$-strongly convex loss.
 
-In the first and last examples $Q_p = 1/3$ and the filter removes only a coordinate that is already zero. ZSharp
-therefore takes exactly SAM's steps. The examples show that ZSharp can fail as SAM does. They do not show how a filter
-that changes the step behaves.
+All three non-convergence examples use $Q_p = 1/3$ in three dimensions. In the first and last, the filter removes only a
+coordinate that is already zero, so ZSharp takes exactly SAM's steps. The second starts at $(r, -r, r/8)$, where
+$r = \eta\rho/((2-\eta)\sqrt2)$. The filter removes the third coordinate at every step, so the ascent step always
+differs from SAM's, but the first two coordinates still cycle. The third coordinate shrinks by a factor of $|1-\eta|$ per step, so
+the difference from SAM fades. We have no minibatch example in which the filter changes the step.
 
 **Why minibatches differ.** With $d = (1, -1, 0)$, take the sample losses $\frac12\|w - d\|^2$ and
 $\frac32\|w + d/3\|^2$, each drawn with probability one half. Their average is minimized at $0$. There the two
