@@ -24,7 +24,8 @@ infinite.
 * `norm_powerDirection_le`: $\|a\|^{p-2} a$ has norm at most $\|a\|^{p-1}$.
 * `integrable_rpow_of_memLp`: a vector in $L^p$ has an integrable `p`-th power.
 * `integrable_inner_powerDirection`: the term linear in the noise is integrable.
-* `integral_inner_noise` (on `MomentOracle`): that term averages to zero.
+* `integral_inner_powerDirection_eq_zero`: it averages to zero for mean-zero noise.
+* `integral_inner_noise` (on `MomentOracle`): the same for the gradient noise.
 * `memLp_iterate` (on `MomentOracle`): every iterate is in $L^p$.
 * `minibatch_expected_contraction_rpow`: the contraction in expectation.
 -/
@@ -51,8 +52,10 @@ structure MomentOracle (L : SmoothObjective ι) (G : ℕ → Ω → W ι → W �
   /-- The `p`-th moment is at most `M`. -/
   noise_moment : ∀ t, ∫ ω, ‖minibatchNoise L.toFun G w t ω‖ ^ p ∂ℙ ≤ M
 
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
 /-- The norm of `powerDirection` is at most $\|a\|^{p-1}$. -/
-lemma norm_powerDirection_le (p : ℝ) (a : W ι) : ‖powerDirection p a‖ ≤ ‖a‖ ^ (p - 1) := by
+lemma norm_powerDirection_le (p : ℝ) (a : E) : ‖powerDirection p a‖ ≤ ‖a‖ ^ (p - 1) := by
   rw [powerDirection, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
   rcases (norm_nonneg a).eq_or_lt with h | h
   · rw [← h, mul_zero]
@@ -64,14 +67,15 @@ variable {L : StronglyConvexObjective ι} {G : ℕ → Ω → W ι → W ι} {w0
 variable {π : ι → Λ} {Qp p M : ℝ}
 variable {ℱ : Filtration ℕ ‹MeasureSpace Ω›.toMeasurableSpace}
 
+omit [InnerProductSpace ℝ E] in
 /-- The `p`-th power of the norm of a vector in $L^p$ is integrable. -/
-lemma integrable_rpow_of_memLp {f : Ω → W ι} (hp : 0 ≤ p)
+lemma integrable_rpow_of_memLp {f : Ω → E} (hp : 0 ≤ p)
     (hf : MemLp f (ENNReal.ofReal p) ℙ) : Integrable (fun ω => ‖f ω‖ ^ p) ℙ := by
   have h := hf.integrable_norm_rpow'
   rwa [ENNReal.toReal_ofReal hp] at h
 
 /-- For `f` and `g` in $L^p$, the inner product of $\|f\|^{p-2} f$ with `g` is integrable. -/
-lemma integrable_inner_powerDirection {f g : Ω → W ι} (hp : 1 ≤ p)
+lemma integrable_inner_powerDirection {f g : Ω → E} (hp : 1 ≤ p)
     (hf : MemLp f (ENNReal.ofReal p) ℙ) (hg : MemLp g (ENNReal.ofReal p) ℙ) :
     Integrable (fun ω => (inner ℝ (powerDirection p (f ω)) (g ω) : ℝ)) ℙ := by
   have hp0 : 0 ≤ p := by linarith
@@ -118,23 +122,31 @@ theorem MomentOracle.memLp_iterate {L : SmoothObjective ι} {η ρ : ℕ → ℝ
     MemLp (zsharpMinibatchSequence G w0 η ρ π Qp t) (ENNReal.ofReal p) ℙ :=
   memLp_iterate_of_noise h.sample_lipschitz h.adapted h.noise_memLp hρ t
 
+/-- A vector `g` in $L^p$ with conditional mean zero averages to zero against
+$\|a\|^{p-2} a$ for every `a` in $L^p$ determined by the past. -/
+lemma integral_inner_powerDirection_eq_zero [CompleteSpace E] (hp : 1 ≤ p) {t : ℕ}
+    {a g : Ω → E} (ha_meas : StronglyMeasurable[ℱ t] a) (ha : MemLp a (ENNReal.ofReal p) ℙ)
+    (hg : MemLp g (ENNReal.ofReal p) ℙ) (h_mean : ℙ[g | ℱ t] =ᵐ[ℙ] 0) :
+    ∫ ω, (inner ℝ (powerDirection p (a ω)) (g ω) : ℝ) ∂ℙ = 0 := by
+  have h_dir : StronglyMeasurable[ℱ t] fun ω => powerDirection p (a ω) :=
+    (ha_meas.norm.measurable.pow_const (p - 2)).stronglyMeasurable.smul ha_meas
+  have h_pull := condExp_bilin_of_stronglyMeasurable_left (μ := ℙ) (m := ℱ t) (innerSL ℝ)
+    h_dir (integrable_inner_powerDirection hp ha hg)
+    (hg.integrable (ENNReal.one_le_ofReal.mpr hp))
+  have h_zero : ℙ[fun ω => (inner ℝ (powerDirection p (a ω)) (g ω) : ℝ) | ℱ t]
+      =ᵐ[ℙ] fun _ => 0 := by
+    refine h_pull.trans ?_
+    filter_upwards [h_mean] with ω hω
+    rw [hω, Pi.zero_apply, map_zero]
+  rw [← integral_condExp (ℱ.le t), integral_congr_ae h_zero, integral_zero]
+
 /-- **Orthogonality**: the noise averages to zero against $\|a\|^{p-2} a$ for every `a` in
 $L^p$ determined by the past. -/
 theorem MomentOracle.integral_inner_noise {L : SmoothObjective ι} {w : ℕ → Ω → W ι}
     (h : MomentOracle L G w ℱ p M) (hp : 1 ≤ p) {t : ℕ} {a : Ω → W ι}
     (ha_meas : StronglyMeasurable[ℱ t] a) (ha : MemLp a (ENNReal.ofReal p) ℙ) :
-    ∫ ω, (inner ℝ (powerDirection p (a ω)) (minibatchNoise L.toFun G w t ω) : ℝ) ∂ℙ = 0 := by
-  have h_dir : StronglyMeasurable[ℱ t] fun ω => powerDirection p (a ω) :=
-    (ha_meas.norm.measurable.pow_const (p - 2)).stronglyMeasurable.smul ha_meas
-  have h_pull := condExp_bilin_of_stronglyMeasurable_left (μ := ℙ) (m := ℱ t) (innerSL ℝ)
-    h_dir (integrable_inner_powerDirection hp ha (h.noise_memLp t))
-    ((h.noise_memLp t).integrable (ENNReal.one_le_ofReal.mpr hp))
-  have h_zero : ℙ[fun ω => (inner ℝ (powerDirection p (a ω))
-      (minibatchNoise L.toFun G w t ω) : ℝ) | ℱ t] =ᵐ[ℙ] fun _ => 0 := by
-    refine h_pull.trans ?_
-    filter_upwards [h.noise_mean t] with ω hω
-    rw [hω, Pi.zero_apply, map_zero]
-  rw [← integral_condExp (ℱ.le t), integral_congr_ae h_zero, integral_zero]
+    ∫ ω, (inner ℝ (powerDirection p (a ω)) (minibatchNoise L.toFun G w t ω) : ℝ) ∂ℙ = 0 :=
+  integral_inner_powerDirection_eq_zero hp ha_meas ha (h.noise_memLp t) (h.noise_mean t)
 
 /-- **Expected Contraction in a Weaker Moment**: for $\eta_t K^2 \le \mu$ and
 $\eta_t\mu \le 1$,

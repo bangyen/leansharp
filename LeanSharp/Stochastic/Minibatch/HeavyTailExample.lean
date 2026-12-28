@@ -5,6 +5,7 @@ Authors: Bangyen Pham
 -/
 import LeanSharp.Core.AscentMeasurable
 import LeanSharp.Stochastic.Minibatch.InfiniteVariance
+import LeanSharp.Stochastic.Minibatch.MomentNonconvex
 import LeanSharp.Stochastic.Minibatch.MomentRate
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Independence.InfinitePi
@@ -27,6 +28,7 @@ zero for every $1 < p < 2$ when the radius decays.
 
 * `memLp_heavyNoise`: `heavyNoise` has a finite `p`-th moment for $1 \le p < 2$.
 * `heavyGradient_momentOracle`: `heavyGradient` satisfies `MomentOracle`.
+* `heavyGradient_conditionalMomentOracle`: it satisfies `ConditionalMomentOracle` too.
 * `heavyGradient_converges`: infinite second moment and convergence in the `p`-th.
 -/
 
@@ -168,6 +170,28 @@ theorem heavyGradient_momentOracle {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2) :
       (integral_heavyNoise e)
   · rw [h_noise]
     exact (integral_draw t ((measurable_heavyNoise e).norm.pow_const p).stronglyMeasurable).le
+
+/-- **Heavy Noise Meets the Nonconvex Assumptions**: `heavyGradient` satisfies
+`ConditionalMomentOracle`, so `moment_nonconvex_rate` applies to it. -/
+theorem heavyGradient_conditionalMomentOracle {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p < 2) :
+    ConditionalMomentOracle L (heavyGradient L.toFun e)
+      (zsharpMinibatchSequence (heavyGradient L.toFun e) w0 η ρ π Qp) pastDraws p
+      (∫ x in Ioo (0 : ℝ) 1, ‖heavyNoise e x‖ ^ p) := by
+  have h_noise (t : ℕ) : minibatchNoise L.toFun (heavyGradient L.toFun e)
+      (zsharpMinibatchSequence (heavyGradient L.toFun e) w0 η ρ π Qp) t =
+        fun ω => heavyNoise e (ω t) := by
+    funext ω
+    exact add_sub_cancel_left _ _
+  have h_meas := (measurable_heavyNoise e).norm.pow_const p
+  refine ⟨heavyGradient_momentOracle L e w0 η ρ π Qp hp1 hp2, fun t => ?_, fun t => ?_⟩
+  · rw [h_noise]
+    exact ((measurable_heavyNoise e).comp
+      (measurable_draw_of_lt t.lt_succ_self)).stronglyMeasurable
+  · rw [h_noise]
+    refine (condExp_indep_eq (measurePreserving_draw t).measurable.comap_le (pastDraws.le t)
+      (h_meas.comp (comap_measurable _)).stronglyMeasurable (indep_draw_past t)).le.trans
+      (Filter.Eventually.of_forall fun ω => ?_)
+    exact (integral_draw t h_meas.stronglyMeasurable).le
 
 /-- **Convergence Under Infinite Variance**: with independent `heavyNoise` in every
 minibatch, the expected squared distance to the optimum is infinite after one step, while

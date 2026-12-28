@@ -13,7 +13,10 @@ import LeanSharp.Stochastic.Minibatch.HeavyTailExample
 import LeanSharp.Stochastic.Minibatch.InfiniteVariance
 import LeanSharp.Stochastic.Minibatch.Integrability
 import LeanSharp.Stochastic.Minibatch.MomentContraction
+import LeanSharp.Stochastic.Minibatch.MomentMartingale
+import LeanSharp.Stochastic.Minibatch.MomentNonconvex
 import LeanSharp.Stochastic.Minibatch.MomentRate
+import LeanSharp.Stochastic.Minibatch.MomentRun
 import LeanSharp.Stochastic.Minibatch.MomentStep
 import LeanSharp.Stochastic.Minibatch.OpposedSamples
 import LeanSharp.Stochastic.Minibatch.Rate

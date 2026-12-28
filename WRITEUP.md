@@ -220,21 +220,19 @@ The comparisons were fixed before the full run. The intervals are not corrected 
 the 0.13-point results are borderline. We did not tune $\rho$. This shows that the confound can occur, not that it
 explains the paper's results, which use much larger networks and AdamW.
 
-## What is not shown
+## 6. Heavy-tailed noise
 
-- **Generalization.** We prove no generalization bound for SAM or ZSharp.
-- **Large networks.** Section 4 covers one small network. Whether gradients in the paper's architectures
-  satisfy the conditions of Section 2 is open.
-- **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
-- **Heavy-tailed noise on general smooth losses.** The nonconvex rate assumes bounded variance, which is
-  necessary for bounds on expected squares: with infinite variance, one step on a strongly convex loss already has
-  infinite expected squared gradient norm
-  ([`second_moment_gradient_eq_top`](LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)). Weaker measures avoid
-  this. For plain SGD, Liu bounds the $p/2$-th moment of the average squared gradient norm without clipping
-  ([arXiv:2606.00520](https://arxiv.org/abs/2606.00520), Theorem 4.1). We have not extended that result to ZSharp.
+The rate of Section 1 assumes bounded variance, which is necessary for bounds on expected
+squares: with infinite variance, one step on a strongly convex loss already has infinite expected squared gradient
+norm ([`second_moment_gradient_eq_top`](LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)). Weaker measures of
+convergence avoid this. We assume a finite $p$-th moment of the noise with $1 < p \le 2$ and leave the algorithm
+unchanged.
 
-On strongly convex losses we do have a heavy-tailed result. If the noise has a finite $p$-th moment with
-$1 < p \le 2$, then $E\|w_T - w^*\|^p$ decreases at the rate $T^{-(p-1)}$ to a floor set by $\rho$
+On general smooth losses, with $\eta = \eta_0 T^{-1/p}$, the $p/2$-th moment of the average squared gradient norm is at
+most $C\,T^{-(p-1)/2} + 12(K\rho)^p$ ([`moment_nonconvex_rate`](LeanSharp/Stochastic/Minibatch/MomentNonconvex.lean)).
+Liu proves a bound of this kind for plain SGD ([arXiv:2606.00520](https://arxiv.org/abs/2606.00520), Theorem 4.1).
+
+On strongly convex losses, $E\|w_T - w^*\|^p$ decreases at the rate $T^{-(p-1)}$ to a floor set by $\rho$
 ([`moment_strongly_convex_rate`](LeanSharp/Stochastic/Minibatch/MomentRate.lean)). The rate is not new for plain SGD.
 Wang et al. come arbitrarily close to it under a stronger condition on the Hessian
 ([arXiv:2102.10346](https://arxiv.org/abs/2102.10346)). Fatkhullin, Hübler and Lan prove it when the stochastic gradients
@@ -242,6 +240,13 @@ themselves have bounded $p$-th moments, with an extra factor of $\log T$ at $p =
 losses under a bound on the noise alone (Theorem 3.2 of the paper above). We add the filtered ascent step, the floor
 in $\rho$ and the formal proof. The closest work on sharpness-aware methods we found treats a method based on Muon
 on nonconvex losses, with a remark on SAM with normalized momentum SGD, and also finds a floor set by $\rho$ ([arXiv:2610.32465](https://arxiv.org/abs/2610.32465)).
+
+## What is not shown
+
+- **Generalization.** We prove no generalization bound for SAM or ZSharp.
+- **Large networks.** Section 4 covers one small network. Whether gradients in the paper's architectures
+  satisfy the conditions of Section 2 is open.
+- **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
 
 Three experiments would help: the comparison of Section 5 and the gradient measurement of Section 4, both on a network
 from the paper, and a comparison of fixed with decaying $\rho$ late in training.

@@ -34,8 +34,10 @@ namespace LeanSharp
 
 variable {ι : Type*} [Fintype ι] {Λ : Type*} [DecidableEq Λ]
 
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
 /-- The vector $\|a\|^{p-2} a$. -/
-noncomputable def powerDirection (p : ℝ) (a : W ι) : W ι := ‖a‖ ^ (p - 2) • a
+noncomputable def powerDirection (p : ℝ) (a : E) : E := ‖a‖ ^ (p - 2) • a
 
 /-- $x^{p-1} x = x^p$ for $x \ge 0$ and $p \ge 1$. -/
 lemma rpow_sub_one_mul_self {x p : ℝ} (hx : 0 ≤ x) (hp : 1 ≤ p) : x ^ (p - 1) * x = x ^ p := by
@@ -45,7 +47,7 @@ lemma rpow_sub_one_mul_self {x p : ℝ} (hx : 0 ≤ x) (hp : 1 ≤ p) : x ^ (p -
 
 /-- **Power Inequality**: a first-order expansion of $\|a + b\|^p$ whose remainder is of
 order $\|b\|^p$, for $1 \le p \le 2$. -/
-theorem norm_add_rpow_le (a b : W ι) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :
+theorem norm_add_rpow_le (a b : E) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :
     ‖a + b‖ ^ p ≤ ‖a‖ ^ p + p * inner ℝ (powerDirection p a) b + 6 * ‖b‖ ^ p := by
   have hB := norm_nonneg b
   have hBp : 0 ≤ ‖b‖ ^ p := Real.rpow_nonneg hB p

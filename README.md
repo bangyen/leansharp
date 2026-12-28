@@ -23,6 +23,7 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 - **Almost-Sure Convergence**: When $\sum\eta_t^2$ and $\sum\eta_t\rho_t^2$ converge and the loss is bounded below, $L(w_t)$ converges along almost every trajectory of the same update ([`minibatch_almost_sure_convergence`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/AlmostSure.lean)). The supermartingale behind this is constructed from the descent bound, not assumed.
 - **Strongly Convex Minibatch Rate**: With $\eta_t = 2/(\mu(t + \gamma))$ and $\gamma \ge \max(2, 8K^2/\mu^2)$, $E\|w_T - w^*\|^2 \le (\gamma\|w_0 - w^*\|^2 + 8\sigma^2/\mu^2)/(T + \gamma) + (2K^2/\mu^2 + 1/2)\rho^2$, the same perturbation floor as in the deterministic theorem ([`minibatch_strongly_convex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/StronglyConvex.lean)).
 - **Strongly Convex Rate Under Infinite Variance**: If the noise has a $p$-th moment bounded by $M$ for some $1 < p \le 2$, unmodified ZSharp with $\eta_t = 4/(\mu(t + \gamma))$ brings $E\|w_T - w^*\|^p$ to within $O(T^{-(p-1)})$ of $(2K\rho/\mu)^p$ ([`moment_strongly_convex_fixed_radius`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/MomentRate.lean)), and to zero when $\rho$ decays ([`moment_strongly_convex_decaying_radius`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/MomentRate.lean)). The assumptions hold for independent infinite-variance noise in every minibatch ([`heavyGradient_converges`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/HeavyTailExample.lean)).
+- **Nonconvex Rate Under Infinite Variance**: On a $K$-smooth loss bounded below, if the noise has a conditional $p$-th moment of at most $M$ for some $1 < p \le 2$, unmodified ZSharp with $\eta = \eta_0 T^{-1/p}$ satisfies $E[(\tfrac1T\sum_t\|\nabla L(w_t)\|^2)^{p/2}] \le C\,T^{-(p-1)/2} + 12(K\rho)^p$ ([`moment_nonconvex_rate`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/MomentNonconvex.lean)).
 - **Alignment**: The [`AlignmentCondition`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Alignment.lean) condition on descent directions, and conditions under which Z-score filtering preserves it.
 - **Sharpness Bound Comparison**: If the population risk satisfies the filtered sharpness bound ([`ZSharpPacBayesBound`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PacBayes.lean)), it satisfies the standard SAM one, by the filter's $L_2$ contraction; the filtered bound also integrates to an expected-risk form. The bound itself is a hypothesis, not a proved generalization guarantee, and the filtered version is the stronger hypothesis: the converse implication fails wherever the filter removes energy.
 - **The Neighbourhood Is Real**: On $\|w\|^2/2$ at a constant learning rate $\eta < 2$, some ZSharp runs stay at distance $\eta\rho/(2 - \eta)$ from the optimum forever ([`exists_zsharp_two_cycle`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/FloorNecessity.lean)). If $\rho_t \to 0$ and $\sum\eta_t$ diverges, every run converges to the optimum ([`zsharp_tendsto_of_vanishing_radius`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/VanishingRadius.lean)).
@@ -40,9 +41,8 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 
 ## Immediate Roadmap
 
-| Task | Priority | Details |
-| :--- | :--- | :--- |
-| **Infinite Variance Without Convexity** | Low | On strongly convex losses ZSharp converges in a weaker moment. For general smooth losses, plain SGD is known to satisfy a bound on the $p/2$-th moment of the average squared gradient norm without clipping ([arXiv:2606.00520](https://arxiv.org/abs/2606.00520)). Extending it to ZSharp should add a floor set by $\rho$. |
+No theorem is currently planned. The open questions are experimental and are listed at the end of
+[`WRITEUP.md`](https://github.com/bangyen/leansharp/blob/main/WRITEUP.md).
 
 ## Scope & Limitations
 
@@ -109,8 +109,8 @@ distributional consequences of an assumed **sharpness** bound (`ZSharpPacBayesBo
 full KL-divergence PAC-Bayes risk form (with prior/posterior complexity term) or convergence results that
 require idealized assumptions unmet by deep networks; that material is out of scope.
 
-**Heavy-tailed noise.** On general smooth losses the stochastic results assume bounded variance. On strongly convex
-losses a finite $p$-th moment with $p > 1$ is enough, which covers centred $\alpha$-stable noise with $\alpha > 1$ but not Cauchy
+**Heavy-tailed noise.** Rates for expected squares assume bounded variance. Rates in a weaker moment need only a
+finite $p$-th moment with $p > 1$, which covers centred $\alpha$-stable noise with $\alpha > 1$ but not Cauchy
 noise. Bounded variance is necessary for bounds on expected squares: with infinite
 variance, one step on a strongly convex loss already has infinite expected squared gradient norm
 ([`second_moment_gradient_eq_top`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Stochastic/Minibatch/InfiniteVariance.lean)). The filter-bias results need symmetry and an integrable filtered
