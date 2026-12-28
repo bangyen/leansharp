@@ -3,13 +3,14 @@
 **Draft.** ZSharp ([arXiv:2505.02369](https://arxiv.org/abs/2505.02369)) is a variant of Sharpness-Aware
 Minimization (SAM). It computes SAM's ascent step from a filtered gradient that keeps only the coordinates
 with the largest absolute Z-scores in each layer. This note reports what we learned by formalizing the method
-in Lean 4. Every statement marked with a theorem name is machine-checked in this repository.
+in Lean 4. Every statement marked with a theorem name is machine-checked in this repository. Section 4 is
+numerical.
 
 1. **The paper's convergence theorem is false as stated.** Theorem 4 and Corollary 5 describe an update that
    differs from the algorithm, and for that update both fail on $\|w\|^2/2$ without any noise. The algorithm
    itself is not affected, and a similar theorem holds for it.
-2. **Filtering can help the ascent step by an unbounded factor**, but only under a sparsity condition on the
-   gradient that we have not tested on real networks.
+2. **Filtering can help the ascent step by an unbounded factor**, if the gradient is sparse enough. On a small
+   real network it was not, and filtering made the ascent step worse (Section 4).
 3. **Filtering does not cure SAM's known convergence problem.** With minibatches and a fixed radius, ZSharp
    can fail to converge even on quadratics.
 
@@ -137,16 +138,55 @@ effects on the descent do not cancel. The mean update keeps a bias proportional 
 ([`average_drift_ge`](LeanSharp/Stochastic/Minibatch/OpposedSamples.lean)), which a smaller learning rate slows
 down but does not remove. A decaying radius would shrink the bias itself.
 
+## 4. Numerical checks
+
+The scripts are in [`experiments`](experiments). They need only NumPy and scikit-learn.
+
+**Toy problems agree with the theory** ([`toy.py`](experiments/toy.py)).
+
+- With two spikes among $10^5$ coordinates of $\pm1$ noise, SAM's share of the best gain is 0.02 and ZSharp's
+  is 0.99.
+- In 10,000 dimensions with Gaussian noise and $Q_p = 0.95$, ZSharp loses when the signal is dense or no larger
+  than the noise. With signal in every coordinate its share is about 0.22, against 0.71 to 0.99 for SAM.
+- On the two samples of Section 3 with $\eta_t = 1/(t + 10)$, the root mean squared distance to the optimum
+  levels off at 0.0501 for $\rho = 0.1$ and 0.1001 for $\rho = 0.2$. This is close to $\rho/2$, the point where
+  the mean update vanishes. With $\rho_t = 0.2/\sqrt{t + 1}$ it falls to 0.003 after $10^5$ steps, about the same
+  as with $\rho = 0$.
+
+**On a small network, filtering loses** ([`digits.py`](experiments/digits.py)). We trained a ReLU network with
+26,122 parameters on scikit-learn's handwritten digits and took the training-set gradient as the true gradient
+$s$. The table shows the share of the best gain at batch size 32 during SGD training, averaged over 5 seeds.
+
+| Step | SAM | ZSharp, $Q_p = 0.5$ | ZSharp, $Q_p = 0.95$ |
+| ---: | ---: | ---: | ---: |
+| 0 | 0.764 | 0.762 | 0.604 |
+| 200 | 0.448 | 0.448 | 0.333 |
+| 1000 | 0.409 | 0.408 | 0.309 |
+| 3000 | 0.216 | 0.216 | 0.174 |
+
+At $Q_p = 0.95$, SAM's mean gain was also higher at batch sizes 8 and 128 and for networks trained with SAM or
+ZSharp. Milder filtering only approached SAM.
+
+**Why.** The largest 5% of the coordinates of $s$ hold about two thirds of its energy. The rest is spread too widely to
+discard. The noise is also heavy-tailed, with 65% to 71% of its energy in its own largest 5% of coordinates, so
+the filter can mistake noise for signal. Replacing the noise by Gaussian noise of the same energy per layer
+raises ZSharp's gain from 74–79% of SAM's to 80–88%, but SAM still wins for every seed
+([`noise_shape.py`](experiments/noise_shape.py)).
+
+This is one small network on an easy dataset, far from the paper's architectures. It measures the ascent step
+and not generalization: final test accuracy was about 98% for all three methods. If larger networks behave the
+same way, the paper's accuracy gains would need an explanation other than a more accurate ascent step.
+
 ## What is not shown
 
 - **Generalization.** We prove no generalization bound for SAM or ZSharp.
-- **Real gradients.** Whether minibatch gradients in deep networks satisfy the conditions of Section 2 is an
-  empirical question.
+- **Large networks.** Section 4 covers one small network. Whether gradients in the paper's architectures
+  satisfy the conditions of Section 2 is open.
 - **Practical training.** The paper trains with AdamW. All results here are for plain gradient steps.
 - **Heavy-tailed noise.** The stochastic rates assume bounded variance.
 
-Two experiments would test the predictions: measure how much of the true gradient's norm lies in the
-coordinates the filter keeps, and compare fixed with decaying $\rho$ late in training.
+Two experiments would extend Section 4: repeat the gradient measurement on a network from the paper, and compare
+fixed with decaying $\rho$ late in training.
 
 ## Checking the results
 
