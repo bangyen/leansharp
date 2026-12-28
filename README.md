@@ -35,6 +35,8 @@ The implementation is organized into `Core` (mathematical primitives), `Layers` 
 - **Filter Statistical Guarantees**: Zero filter bias on symmetric noise whenever the filtered gradient is integrable: $E[\mathrm{filteredGradient}\ \eta] = E[\mathrm{zFilteredEmpiricalMean}\ \eta] = 0$ for a filtered sample mean ([`FilterBias`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/FilterBias.lean)). The inlier filter also keeps a coordinate with probability at least $1 - n\sigma^2/r^2$ when it lies inside the window by $(2 + z)r$ ([`preservation_prob_of_margin`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/PreservationMargin.lean)).
 - **Estimator Breakdown Analysis**: The empirical mean has finite-sample breakdown point $1/n$ ([`mean_breakdown_point_zero`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/BreakdownPoint.lean)) while the geometric median's is at least $1/2$, with the matching adversarial side ([`geometric_median_breakdown_point_ge_half`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/BreakdownPoint.lean), [`median_breakdown`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/MedianComparison/Breakdown.lean)); under a strict-majority fixed subset, one movable outlier drives the mean unbounded while the median stays bounded ([`median_bounded_mean_unbounded_one_outlier_of_majority`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Robustness/ComparisonResults.lean)).
 
+[`WRITEUP.md`](https://github.com/bangyen/leansharp/blob/main/WRITEUP.md) explains the main findings in a few pages.
+
 ## Immediate Roadmap
 
 | Task | Priority | Details |
@@ -62,7 +64,8 @@ What this does *not* mean is that the paper's theorems are verified. The converg
 the ones described below — `zsharp_convergence` is geometric convergence to an $O(\rho)$ neighbourhood
 under strong convexity, and `minibatch_nonconvex_rate` is a non-convex rate with the shape of the paper's
 Theorem 4 but not its statement. The paper's theorem analyses an unnormalized ascent $r\,g$, takes the
-descent from the perturbed point, and bounds only the variance of the *filtered* gradient. The result here
+descent from the perturbed point, and bounds only the variance of the *filtered* gradient. For that update the stated
+bound is false, already on $\|w\|^2/2$ without noise ([`half_point_rate_fails`](https://github.com/bangyen/leansharp/blob/main/LeanSharp/Theory/Dynamics/HalfPointStep.lean)). The result here
 follows the algorithm instead: a normalized ascent of length $\rho$, a descent from $w_t$, and a variance
 bound on the raw gradient, which is what the descent uses. It also assumes that each minibatch loss is as
 smooth as the full loss, because the ascent step and the descent gradient share a minibatch. The filter

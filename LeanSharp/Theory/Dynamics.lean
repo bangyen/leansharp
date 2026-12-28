@@ -8,6 +8,7 @@ import LeanSharp.Theory.Dynamics.AlignmentObstruction
 import LeanSharp.Theory.Dynamics.Convergence
 import LeanSharp.Theory.Dynamics.FloorNecessity
 import LeanSharp.Theory.Dynamics.Generalization
+import LeanSharp.Theory.Dynamics.HalfPointStep
 import LeanSharp.Theory.Dynamics.SamBound
 import LeanSharp.Theory.Dynamics.Schedulers
 import LeanSharp.Theory.Dynamics.SecondOrder
