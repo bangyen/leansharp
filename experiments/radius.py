@@ -16,6 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from digits import DIM, LAYERS, SLICES, forward, gradient
 from scipy.stats import t as student
+from scipy.stats import ttest_rel
 from sklearn.datasets import load_digits
 from zsharp import sam_direction, unit, zscore_mask, zsharp_direction
 
@@ -74,9 +75,14 @@ if __name__ == "__main__":
           "train loss")
     for m, o in zip(METHODS, out):
         print(f"{m:18s} {o[:, 0].mean():6.2f} ({o[:, 0].std(ddof=1):.2f})      {o[:, 1].mean():.4f}")
-    print("\nPaired differences in points, with 95% intervals (not corrected for 8 comparisons)")
-    for label, a, b in COMPARISONS:
+    p_raw = np.array([ttest_rel(acc[a], acc[b]).pvalue for _, a, b in COMPARISONS])
+    order = np.argsort(p_raw)
+    steps = np.minimum(1, p_raw[order] * np.arange(len(order), 0, -1))
+    p_holm = np.empty(len(order))
+    p_holm[order] = np.maximum.accumulate(steps)
+    print("\nPaired differences in points, with uncorrected 95% intervals and Holm-adjusted p")
+    for (label, a, b), p_adj in zip(COMPARISONS, p_holm):
         d = acc[a] - acc[b]
         half = student.ppf(0.975, seeds - 1) * d.std(ddof=1) / np.sqrt(seeds)
         print(f"{label:29s} {a:17s} - {b:14s} {d.mean():+.2f} [{d.mean() - half:+.2f}, "
-              f"{d.mean() + half:+.2f}]  higher in {np.sum(d > 0)}/{seeds}")
+              f"{d.mean() + half:+.2f}]  higher in {np.sum(d > 0)}/{seeds}  p {p_adj:.2g}")
